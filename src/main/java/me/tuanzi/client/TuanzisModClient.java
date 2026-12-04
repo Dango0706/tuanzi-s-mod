@@ -619,6 +619,9 @@ public class TuanzisModClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(me.tuanzi.network.canvas.CanvasDataChunkS2CPacket.TYPE, (payload, context) -> {
             context.client().execute(() -> me.tuanzi.client.canvas.ClientCanvasDataCache.handleChunkPacket(payload));
         });
+        ClientPlayNetworking.registerGlobalReceiver(me.tuanzi.network.CasinoStatsSyncS2CPacket.TYPE, (payload, context) -> {
+            context.client().execute(() -> me.tuanzi.client.casino.CasinoStatsClientCache.update(payload.stats()));
+        });
 
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             me.tuanzi.config.OverworldBuildHeightControl.clearClientSync();
@@ -628,6 +631,7 @@ public class TuanzisModClient implements ClientModInitializer {
             me.tuanzi.client.gui.TraumaHud.clear();
             me.tuanzi.client.canvas.ClientCanvasState.clear();
             me.tuanzi.client.canvas.ClientCanvasDataCache.clearAll();
+            me.tuanzi.client.casino.CasinoStatsClientCache.clear();
         });
         me.tuanzi.world.inventory.scavenger.ScavengerClientBridge.registerClientProvider(
                 new me.tuanzi.world.inventory.scavenger.ScavengerClientBridge.ClientStateProvider() {

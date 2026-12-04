@@ -421,7 +421,7 @@ public final class PokerTableBlockEntity extends BlockEntity implements MenuProv
             double effectiveBias = PokerBias.effectiveBias(baseBias, luck);
             if (luck != 0.0D) {
                me.tuanzi.util.ModLog.debug(player, "【赌场-德州扑克】基础偏向=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%, 生效偏向=%.2f",
-                       baseBias, luck, luck * 0.5D, effectiveBias);
+                       baseBias, luck, luck * CasinoOdds.LUCK_WIN_CHANCE_PER_POINT * 100.0D, effectiveBias);
             }
             this.round = new PokerRound(this.shoe, this.events, effectiveBias);
             menu.showWager(this.anteStakes());
@@ -1125,6 +1125,24 @@ public final class PokerTableBlockEntity extends BlockEntity implements MenuProv
          PokerTableBlockEntity.this.payoutWait = 22;
          Level var13 = PokerTableBlockEntity.this.level;
          if (var13 instanceof ServerLevel server) {
+            UUID playerUuid = PokerTableBlockEntity.this.owner != null
+                  ? PokerTableBlockEntity.this.owner
+                  : me.tuanzi.casino.stats.CasinoStatsManager.parseUuid(PokerTableBlockEntity.this.payoutTarget.owner());
+            List<ItemStack> wagerStacks = new ArrayList(PokerTableBlockEntity.this.wager.size());
+            for(BlackjackTableBlockEntity.Stake stake : PokerTableBlockEntity.this.wager) {
+               wagerStacks.add(stake.display());
+            }
+            me.tuanzi.casino.stats.CasinoRoundOutcome fallback = result.isWin()
+                  ? me.tuanzi.casino.stats.CasinoRoundOutcome.WIN
+                  : (result.isPush() ? me.tuanzi.casino.stats.CasinoRoundOutcome.PUSH : me.tuanzi.casino.stats.CasinoRoundOutcome.LOSS);
+            me.tuanzi.casino.stats.CasinoStatsManager.recordRound(
+                  server,
+                  playerUuid,
+                  "poker",
+                  wagerStacks,
+                  PokerTableBlockEntity.this.payouts,
+                  fallback
+            );
             if (result.isWin()) {
                PokerTableBlockEntity.this.schedule(at + 6, RouletteMod.POKER_WIN, 1.1F, 1.0F);
                PokerTableBlockEntity.this.celebrate(server, PokerTableBlockEntity.this.round != null && PokerHands.antePays(PokerTableBlockEntity.this.round.playerScore()) >= 3);

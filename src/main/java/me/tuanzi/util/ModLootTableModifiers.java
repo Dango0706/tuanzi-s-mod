@@ -32,8 +32,7 @@ public class ModLootTableModifiers {
     private static final Set<ResourceKey<LootTable>> SATIATION_LOOT_TABLES = Set.of(
             ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/desert_pyramid")),
             ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/jungle_temple")),
-            ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/buried_treasure")),
-            ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("gameplay/fishing/treasure"))
+            ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/buried_treasure"))
     );
 
     private static final Set<ResourceKey<LootTable>> SHIPWRECK_LOOT_TABLES = Set.of(
@@ -98,10 +97,6 @@ public class ModLootTableModifiers {
             ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/simple_dungeon")),
             ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/nether_bridge")),
             ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/nether_fortress"))
-    );
-
-    private static final Set<ResourceKey<LootTable>> DORMANT_REPAIR_FISHING_TABLES = Set.of(
-            ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("gameplay/fishing/treasure"))
     );
 
     private static final Set<ResourceKey<LootTable>> METABOLISM_CHEST_TABLES = Set.of(
@@ -200,10 +195,6 @@ public class ModLootTableModifiers {
             if (DORMANT_REPAIR_CHEST_TABLES.contains(key)) {
                 var dormantEnch = enchantmentRegistry.getOrThrow(ModEnchantments.DORMANT_REPAIR);
                 addEnchantedBookPool(tableBuilder, dormantEnch, 0.15f, 3);
-            }
-            if (DORMANT_REPAIR_FISHING_TABLES.contains(key)) {
-                var dormantEnch = enchantmentRegistry.getOrThrow(ModEnchantments.DORMANT_REPAIR);
-                addEnchantedBookPool(tableBuilder, dormantEnch, 0.05f, 3);
             }
 
             // 8. 代谢 (Metabolism I-III)

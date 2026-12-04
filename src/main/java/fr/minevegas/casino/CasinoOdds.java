@@ -7,7 +7,7 @@ import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
 
 public final class CasinoOdds {
-   public static final double LUCK_WIN_CHANCE_PER_POINT = 0.005D;
+   public static final double LUCK_WIN_CHANCE_PER_POINT = 0.0025D;
    private static final Pool[] ROULETTE = new Pool[3];
    private static final Pool SLOTS;
    private static final Pool WHEEL;
@@ -28,6 +28,25 @@ public final class CasinoOdds {
       return ((double) table[low] + (double) (table[high] - table[low]) * (at - (double) low)) / 1000.0D;
    }
 
+   private static double invertBiasTable(int[] table, double targetFraction) {
+      double targetScaled = targetFraction * 1000.0D;
+      if (targetScaled <= (double) table[0]) {
+         return -100.0D;
+      }
+      int last = table.length - 1;
+      if (targetScaled >= (double) table[last]) {
+         return 100.0D;
+      }
+      for (int i = 0; i < last; ++i) {
+         if (targetScaled <= (double) table[i + 1]) {
+            double span = (double) (table[i + 1] - table[i]);
+            double frac = span <= 0.0D ? 0.0D : (targetScaled - (double) table[i]) / span;
+            return -100.0D + ((double) i + frac) * 5.0D;
+         }
+      }
+      return 100.0D;
+   }
+
    public static double effectiveBias(int[] winTable, int baseBias, double luck) {
       int clampedBase = Math.max(-100, Math.min(100, baseBias));
       if (luck == 0.0D) {
@@ -35,22 +54,21 @@ public final class CasinoOdds {
       }
       double baseWins = interpolateBiasTable(winTable, clampedBase);
       double targetWins = applyLuck(baseWins, luck);
-      double targetScaled = targetWins * 1000.0D;
-      if (targetScaled <= (double) winTable[0]) {
-         return -100.0D;
+      return invertBiasTable(winTable, targetWins);
+   }
+
+   public static double rouletteWinProbability(int color, int configuredPercent, double luck) {
+      if (color < 0 || color > 2) {
+         throw new IllegalArgumentException("Invalid roulette color: " + color);
       }
-      int last = winTable.length - 1;
-      if (targetScaled >= (double) winTable[last]) {
-         return 100.0D;
+      if (configuredPercent > 100) {
+         throw new IllegalArgumentException("Win chance outside 0..100: " + configuredPercent);
       }
-      for (int i = 0; i < last; ++i) {
-         if (targetScaled <= (double) winTable[i + 1]) {
-            double span = (double) (winTable[i + 1] - winTable[i]);
-            double frac = span <= 0.0D ? 0.0D : (targetScaled - (double) winTable[i]) / span;
-            return -100.0D + ((double) i + frac) * 5.0D;
-         }
-      }
-      return 100.0D;
+      double baseProbability = configuredPercent >= 0
+              ? (double) configuredPercent / (double) (color == 2 ? 1800 : 100)
+              : ROULETTE[color].naturalChance();
+      double effectiveLuck = color == 2 ? luck / 18.0D : luck;
+      return applyLuck(baseProbability, effectiveLuck);
    }
 
    public static int roulette(int color, int percent, IntUnaryOperator nextInt) {
@@ -62,17 +80,16 @@ public final class CasinoOdds {
    }
 
    public static int roulette(int color, int configuredPercent, double luck, DoubleSupplier nextDouble, IntUnaryOperator nextInt) {
-      if (color >= 0 && color <= 2) {
-         if (configuredPercent > 100) {
-            throw new IllegalArgumentException("Win chance outside 0..100: " + configuredPercent);
-         }
-         double baseProbability = configuredPercent >= 0
-                 ? (double) configuredPercent / (double) (color == 2 ? 1800 : 100)
-                 : ROULETTE[color].naturalChance();
-         return draw(ROULETTE[color], applyLuck(baseProbability, luck), nextDouble, nextInt);
-      } else {
-         throw new IllegalArgumentException("Invalid roulette color: " + color);
+      double winProbability = rouletteWinProbability(color, configuredPercent, luck);
+      return draw(ROULETTE[color], winProbability, nextDouble, nextInt);
+   }
+
+   public static double derbyWinProbability(int configuredPercent, double luck) {
+      if (configuredPercent > 100) {
+         throw new IllegalArgumentException("Win chance outside 0..100: " + configuredPercent);
       }
+      double baseProbability = configuredPercent >= 0 ? (double) configuredPercent / 100.0D : 0.25D;
+      return applyLuck(baseProbability, luck);
    }
 
    public static int derby(int lane, int percent, IntUnaryOperator nextInt) {
@@ -92,13 +109,9 @@ public final class CasinoOdds {
 
    public static int derby(int lane, int configuredPercent, double luck, DoubleSupplier nextDouble, IntUnaryOperator nextInt) {
       if (lane >= 0 && lane < 4) {
-         if (configuredPercent > 100) {
-            throw new IllegalArgumentException("Win chance outside 0..100: " + configuredPercent);
-         }
          Objects.requireNonNull(nextDouble, "nextDouble");
          Objects.requireNonNull(nextInt, "nextInt");
-         double baseProbability = configuredPercent >= 0 ? (double) configuredPercent / 100.0D : 0.25D;
-         double winProbability = applyLuck(baseProbability, luck);
+         double winProbability = derbyWinProbability(configuredPercent, luck);
          if (rollDouble(nextDouble) < winProbability) {
             return lane;
          } else {
@@ -110,6 +123,10 @@ public final class CasinoOdds {
       }
    }
 
+   public static double slotsWinProbability(int configuredPercent, double luck) {
+      return poolWinProbability(SLOTS, configuredPercent, luck);
+   }
+
    public static int[] slots(int percent, IntUnaryOperator nextInt) {
       return stops(draw(SLOTS, percent, 100, nextInt));
    }
@@ -118,12 +135,20 @@ public final class CasinoOdds {
       return stops(drawWithLuck(SLOTS, configuredPercent, luck, nextDouble, nextInt));
    }
 
+   public static double wheelWinProbability(int configuredPercent, double luck) {
+      return poolWinProbability(WHEEL, configuredPercent, luck);
+   }
+
    public static int wheel(int percent, IntUnaryOperator nextInt) {
       return draw(WHEEL, percent, 100, nextInt);
    }
 
    public static int wheel(int configuredPercent, double luck, DoubleSupplier nextDouble, IntUnaryOperator nextInt) {
       return drawWithLuck(WHEEL, configuredPercent, luck, nextDouble, nextInt);
+   }
+
+   public static double plinkoWinProbability(int configuredPercent, double luck) {
+      return poolWinProbability(PLINKO, configuredPercent, luck);
    }
 
    public static int plinko(int percent, IntUnaryOperator nextInt) {
@@ -164,12 +189,16 @@ public final class CasinoOdds {
       return var10000;
    }
 
-   private static int drawWithLuck(Pool pool, int configuredPercent, double luck, DoubleSupplier nextDouble, IntUnaryOperator nextInt) {
+   private static double poolWinProbability(Pool pool, int configuredPercent, double luck) {
       if (configuredPercent > 100) {
          throw new IllegalArgumentException("Win chance outside 0..100: " + configuredPercent);
       }
       double baseProbability = configuredPercent >= 0 ? (double) configuredPercent / 100.0D : pool.naturalChance();
-      return draw(pool, applyLuck(baseProbability, luck), nextDouble, nextInt);
+      return applyLuck(baseProbability, luck);
+   }
+
+   private static int drawWithLuck(Pool pool, int configuredPercent, double luck, DoubleSupplier nextDouble, IntUnaryOperator nextInt) {
+      return draw(pool, poolWinProbability(pool, configuredPercent, luck), nextDouble, nextInt);
    }
 
    private static int draw(Pool pool, double winProbability, DoubleSupplier nextDouble, IntUnaryOperator nextInt) {

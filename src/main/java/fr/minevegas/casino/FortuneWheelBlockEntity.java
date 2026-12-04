@@ -68,6 +68,7 @@ public final class FortuneWheelBlockEntity extends BlockEntity implements MenuPr
    private final List<ItemStack> payouts = new ArrayList();
    private boolean locked;
    private boolean broken;
+   private boolean statsRecorded;
    private long spinStart = -1L;
    private int from;
    private int stop;
@@ -239,8 +240,9 @@ public final class FortuneWheelBlockEntity extends BlockEntity implements MenuPr
             } else if (chance >= 0 || luck != 0.0D) {
                RandomSource random = server.getRandom();
                var10000 = CasinoOdds.wheel(chance, luck, random::nextDouble, random::nextInt);
-               me.tuanzi.util.ModLog.debug(initiator, "【赌场-幸运转盘】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%",
-                       chance, luck, luck * 0.5D);
+               me.tuanzi.util.ModLog.debug(initiator, "【赌场-幸运转盘】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%, 生效胜率=%.2f%%",
+                       chance, luck, luck * CasinoOdds.LUCK_WIN_CHANCE_PER_POINT * 100.0D,
+                       CasinoOdds.wheelWinProbability(chance, luck) * 100.0D);
             } else {
                var10000 = FortuneWheelGame.segmentForRoll(server.getRandom().nextInt(64));
             }
@@ -260,6 +262,7 @@ public final class FortuneWheelBlockEntity extends BlockEntity implements MenuPr
             }
 
             this.locked = true;
+            this.statsRecorded = false;
             this.payouts.clear();
             int quarters = FortuneWheelGame.quarters(this.stop);
 
@@ -320,6 +323,7 @@ public final class FortuneWheelBlockEntity extends BlockEntity implements MenuPr
                if (wheel.stage < 1 && elapsed >= (long)plan.resultTick()) {
                   wheel.stage = 1;
                   wheel.displayTicks = 70;
+                  wheel.recordStats(server);
                   if (elapsed - (long)plan.resultTick() <= 10L) {
                      wheel.announce(server, plan);
                   }
@@ -487,12 +491,34 @@ public final class FortuneWheelBlockEntity extends BlockEntity implements MenuPr
       server.addFreshEntity(item);
    }
 
+   private void recordStats(ServerLevel server) {
+      if (this.statsRecorded) {
+         return;
+      }
+      this.statsRecorded = true;
+      int quarters = FortuneWheelGame.quarters(this.stop);
+      me.tuanzi.casino.stats.CasinoRoundOutcome fallback = quarters > 4
+            ? me.tuanzi.casino.stats.CasinoRoundOutcome.WIN
+            : (quarters == 4 ? me.tuanzi.casino.stats.CasinoRoundOutcome.PUSH : me.tuanzi.casino.stats.CasinoRoundOutcome.LOSS);
+      me.tuanzi.casino.stats.CasinoStatsManager.recordRound(
+            server,
+            me.tuanzi.casino.stats.CasinoStatsManager.parseUuid(this.payoutTarget.owner()),
+            "wheel",
+            Arrays.asList(this.displayedBets),
+            this.payouts,
+            fallback
+      );
+   }
+
    public void onBroken() {
       if (!this.broken) {
          this.broken = true;
          Level var2 = this.level;
          if (var2 instanceof ServerLevel) {
             ServerLevel server = (ServerLevel)var2;
+            if (this.locked && !this.statsRecorded) {
+               this.recordStats(server);
+            }
             this.closeMenus(server);
 
             for(ItemStack stack : this.payouts) {
@@ -533,6 +559,7 @@ public final class FortuneWheelBlockEntity extends BlockEntity implements MenuPr
       this.payoutTarget = (CasinoPayoutTarget)input.read("PayoutTarget", CasinoPayoutTarget.CODEC).orElse(CasinoPayoutTarget.EMPTY);
       this.croupierSettings = (CroupierSettings)input.read("Croupier", CroupierSettings.CODEC).orElse(CroupierSettings.EMPTY);
       this.locked = input.getBooleanOr("Locked", false);
+      this.statsRecorded = input.getBooleanOr("StatsRecorded", false);
       this.spinStart = input.getLongOr("SpinStart", -1L);
       this.seed = input.getLongOr("Seed", 0L);
       this.stage = input.getIntOr("Stage", 0);
@@ -573,6 +600,7 @@ public final class FortuneWheelBlockEntity extends BlockEntity implements MenuPr
       }
 
       output.putBoolean("Locked", this.locked);
+      output.putBoolean("StatsRecorded", this.statsRecorded);
       output.putLong("SpinStart", this.spinStart);
       output.putLong("Seed", this.seed);
       output.putInt("Stage", this.stage);

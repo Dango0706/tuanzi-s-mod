@@ -1756,7 +1756,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
                     "适用部位：头盔。附魔类型：非宝藏（与“厄兆”互斥）。\n\n" +
                     "§e核心效果：§r\n" +
                     "1. §b幸运提升§r：佩戴头盔时，每级增加 §a+0.5§r 点玩家幸运值（IV 级提供 +2.0 幸运）。\n" +
-                    "2. §b赌场联动§r：在赌场玩法中，每 1 点幸运可提升 §a0.5%§r 胜率。\n\n" +
+                    "2. §b赌场联动§r：在赌场玩法中，每 1 点幸运可提升 §a0.25%§r 胜率（轮盘绿色按 1/18 缩放）。\n\n" +
                     "§e获取途径：§r\n" +
                     "- 附魔台直接附魔；\n" +
                     "- 战利品宝箱与图书管理员村民交易。";
@@ -1769,7 +1769,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
                     "适用部位：头盔。附魔类型：诅咒（可在附魔台获得，与“祥瑞”互斥，砂轮不可祛除）。\n\n" +
                     "§e核心效果：§r\n" +
                     "1. §c幸运削减§r：佩戴头盔时，每级降低 §c0.5§r 点玩家幸运值（IV 级降低 2.0 幸运）。\n" +
-                    "2. §c赌场联动§r：在赌场玩法中，每 1 点霉运（负幸运）会减少 §c0.5%§r 胜率。\n\n" +
+                    "2. §c赌场联动§r：在赌场玩法中，每 1 点霉运（负幸运）会减少 §c0.25%§r 胜率（轮盘绿色按 1/18 缩放）。\n\n" +
                     "§e获取途径：§r\n" +
                     "- 附魔台直接附魔；\n" +
                     "- 战利品宝箱与图书管理员村民交易。";
@@ -2265,6 +2265,38 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("jei.tuanzis_mod.gomoku.description", "【五子棋】\n双人 PVP 对弈棋盘（3×3 占地，黑先白后）。\n\n§e玩法与规则：\n1. 第 1 位玩家空手右键棋盘自动入座，可选择执黑/执白，并可放入任意物品作为赌注或留空进行「友谊切磋」。\n2. 等待时棋盘上方悬浮显示阵营与赌注信息；第 2 位玩家空手右键坐到对面核对等额赌注即可开局。\n3. 坐定后空手右键交叉点落子，横/竖/斜任意方向先连成五子者获胜并赢走全部赌注。\n4. 对局中点击棋盒可认输或提议和棋；中途离座超过 60 秒自动判负，对局期间棋盘受防破坏保护。\n\n§e合成配方：§r上行 黑色染料 + 钻石 + 白色染料；下行 3×任意木板。");
             translationBuilder.add("jei.tuanzis_mod.cchess.description", "【中国象棋】\n双人 PVP 对弈棋盘（3×3 占地，红先黑后）。\n\n§e玩法与规则：\n1. 第 1 位玩家空手右键入座选择执红/执黑并设置赌注或友谊切磋；第 2 位玩家空手右键应战。\n2. 遵循完整中国象棋规则（马踏日憋腿、象飞田塞眼、炮隔子打、将帅不得照面、禁止送将、将死/困毙判负、长打与 60 回合自然限着判和）。\n3. 点击棋盒可认输或协商和棋，对局结束后点击棋盒重置棋盘。\n\n§e合成配方：§r上行 黑色染料 + 钻石 + 红色染料；下行 3×任意木板。");
             translationBuilder.add("jei.tuanzis_mod.wchess.description", "【国际象棋】\n双人 PVP 对弈棋盘（3×3 占地，白先黑后）。\n\n§e玩法与规则：\n1. 第 1 位玩家空手右键入座选择执白/执黑并设置赌注或友谊切磋；第 2 位玩家空手右键应战。\n2. 遵循完整国际象棋规则（王车易位、吃过路兵、兵到底线自动升后、将死判胜、逼和/三次重复/50回合限着判和）。\n3. 点击棋盒可认输或协商和棋，对局结束后点击棋盒重置棋盘。\n\n§e合成配方：§r上行 黑色染料 + 绿宝石 + 白色染料；下行 3×任意木板。");
+
+            // 赌场统计信息系统中文翻译
+            translationBuilder.add("stat.tuanzis_mod.casinoButton", "赌场");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.all", "全部");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.roulette", "轮盘");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.blackjack", "21点");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.poker", "扑克");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.derby", "赛鸭");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.slots", "老虎机");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.wheel", "转盘");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.plinko", "弹珠台");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.scope.all", "全赌场汇总");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.summary.counts", "总局数: %s  |  §a胜: %s§r  |  §c负: %s§r  |  §e平: %s§r");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.summary.win_rate", "胜率: %s");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.section.machines", "各机器战绩（点击切换筛选）");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.section.items", "物品下注与净盈亏明细");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.machine_row.stats", "总:%s  §a胜:%s§r  §c负:%s§r  §e平:%s§r");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.item", "物品");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.bet", "下注");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.won", "净赢");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.lost", "净输");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.net", "净盈亏");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.empty", "暂无赌场游玩记录");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.player_only", "§c控制台执行时请指定目标玩家（/casino stats player <玩家>）！");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.invalid_machine", "§c未知的赌场机器类型：%s");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.header", "§6=== %s 的赌场统计 [%s] ===");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.empty", "§7暂无游玩记录。");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.summary", "§f总局数: §e%s §7| §a胜: %s §7| §c负: %s §7| §e平: %s §7| §b胜率: %s");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.machine_line", "  §7- §f%s§7: 总 %s (§a胜 %s §7/ §c负 %s §7/ §e平 %s§7)");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.items_header", "§e物品下注与净盈亏:");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.item_line", "  §7- §f%s§7: 下注 §e%s §7| 净赢 §a%s §7| 净输 §c%s §7| 净盈亏 %s");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.reset_done", "§a已重置 %s 的赌场统计 [%s]。");
         }
     }
 
@@ -3954,7 +3986,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
                     "Applicable to: Helmet. Type: Non-treasure (mutually exclusive with Ill Omen).\n\n" +
                     "§eCore Effects:§r\n" +
                     "1. §bLuck Boost§r: While worn on the head, increases player Luck by §a+0.5§r per level (+2.0 at Level IV).\n" +
-                    "2. §bCasino Synergy§r: Each point of Luck increases Casino win rate by §a+0.5%§r.\n\n" +
+                    "2. §bCasino Synergy§r: Each point of Luck increases Casino win rate by §a+0.25%§r (Roulette Green scales by 1/18).\n\n" +
                     "§eAcquisition:§r\n" +
                     "- Enchanting Table;\n" +
                     "- Loot chests and Librarian villager trades.";
@@ -3967,7 +3999,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
                     "Applicable to: Helmet. Type: Curse (available in Enchanting Tables, mutually exclusive with Auspicious, cannot be removed by Grindstones).\n\n" +
                     "§eCore Effects:§r\n" +
                     "1. §cLuck Penalty§r: While worn on the head, reduces player Luck by §c-0.5§r per level (-2.0 at Level IV).\n" +
-                    "2. §cCasino Synergy§r: Each point of negative Luck decreases Casino win rate by §c-0.5%§r.\n\n" +
+                    "2. §cCasino Synergy§r: Each point of negative Luck decreases Casino win rate by §c-0.25%§r (Roulette Green scales by 1/18).\n\n" +
                     "§eAcquisition:§r\n" +
                     "- Enchanting Table;\n" +
                     "- Loot chests and Librarian villager trades.";
@@ -4463,6 +4495,38 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("jei.tuanzis_mod.gomoku.description", "[Gomoku Board]\nTwo-player PVP 3×3 board game (Black first, White second).\n\n§eGameplay & Rules:\n1. First player empty-hand right-clicks to sit, pick Black/White, and optionally wager any item or leave empty for Friendly Match.\n2. Floating text displays side & wager (or Friendly Match) while waiting. Second player right-clicks to sit opposite and match the wager.\n3. Right-click intersections to place stones; first to connect 5 wins all wagered items.\n4. Click the stone box to resign or offer a draw; leaving seat for 60s forfeits automatically.\n\n§eRecipe:§r Top: Black Dye, Diamond, White Dye; Bottom: 3× Planks.");
             translationBuilder.add("jei.tuanzis_mod.cchess.description", "[Chinese Chess Board]\nTwo-player PVP 3×3 board game (Red first, Black second).\n\n§eGameplay & Rules:\n1. Host sits to choose Red/Black and wager/Friendly Match; challenger sits opposite to confirm.\n2. Full Xiangqi rules enforced (blocked horse/elephant, cannon screen, flying-general ban, checkmate/stalemate, perpetual check & 60-move draw).\n3. Click the piece box to resign/draw or reset after game over.\n\n§eRecipe:§r Top: Black Dye, Diamond, Red Dye; Bottom: 3× Planks.");
             translationBuilder.add("jei.tuanzis_mod.wchess.description", "[Chess Board]\nTwo-player PVP 3×3 board game (White first, Black second).\n\n§eGameplay & Rules:\n1. Host sits to choose White/Black and wager/Friendly Match; challenger sits opposite to confirm.\n2. Full Chess rules enforced (castling, en passant, auto-queen promotion, checkmate, stalemate, threefold repetition & 50-move rule).\n3. Click the piece box to resign/draw or reset after game over.\n\n§eRecipe:§r Top: Black Dye, Emerald, White Dye; Bottom: 3× Planks.");
+
+            // Casino Statistics System English Translations
+            translationBuilder.add("stat.tuanzis_mod.casinoButton", "Casino");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.all", "All");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.roulette", "Roulette");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.blackjack", "21");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.poker", "Poker");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.derby", "Derby");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.slots", "Slots");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.wheel", "Wheel");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.filter.plinko", "Plinko");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.scope.all", "All Casino Machines");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.summary.counts", "Played: %s  |  §aWins: %s§r  |  §cLosses: %s§r  |  §ePushes: %s§r");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.summary.win_rate", "Win Rate: %s");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.section.machines", "Machine Breakdown (Click to filter)");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.section.items", "Item Wager & Net Profit Breakdown");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.machine_row.stats", "Total:%s  §aW:%s§r  §cL:%s§r  §eP:%s§r");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.item", "Item");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.bet", "Bet");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.won", "Won");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.lost", "Lost");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.col.net", "Net");
+            translationBuilder.add("gui.tuanzis_mod.casino_stats.empty", "No casino games played yet.");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.player_only", "§cSpecify a target player from the console (/casino stats player <player>)!");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.invalid_machine", "§cUnknown casino machine type: %s");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.header", "§6=== %s's Casino Stats [%s] ===");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.empty", "§7No casino records found.");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.summary", "§fPlayed: §e%s §7| §aWins: %s §7| §cLosses: %s §7| §ePushes: %s §7| §bWin Rate: %s");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.machine_line", "  §7- §f%s§7: Played %s (§aW %s §7/ §cL %s §7/ §eP %s§7)");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.items_header", "§eItem Wagers & Net Profit:");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.item_line", "  §7- §f%s§7: Bet §e%s §7| Won §a%s §7| Lost §c%s §7| Net %s");
+            translationBuilder.add("commands.tuanzis_mod.casino_stats.reset_done", "§aReset %s's casino stats [%s].");
         }
     }
 }

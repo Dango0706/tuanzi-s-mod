@@ -78,7 +78,7 @@ class BeadToBlueprintApp(tk.Tk):
         self.default_export_dir = _detect_default_schematics_dir()
 
         self.orient_var = tk.StringVar(value="xy")
-        self.major_cells_var = tk.StringVar(value="10")
+        self.major_cells_var = tk.StringVar(value="自动")
         self.delta_e_var = tk.DoubleVar(value=14.5)
         self.white_mode_var = tk.StringVar(value="all_white")
         self.clean_specks_var = tk.BooleanVar(value=True)
@@ -199,8 +199,8 @@ class BeadToBlueprintApp(tk.Tk):
             font=("Consolas", 9),
         )
 
-        tk.Label(params, text="红线大格:", **lbl_cfg).pack(side=tk.LEFT, padx=(10, 2), pady=6)
-        tk.Entry(params, textvariable=self.major_cells_var, width=4, **ent_cfg).pack(side=tk.LEFT, padx=(0, 2))
+        tk.Label(params, text="大格细分:", **lbl_cfg).pack(side=tk.LEFT, padx=(10, 2), pady=6)
+        tk.Entry(params, textvariable=self.major_cells_var, width=5, **ent_cfg).pack(side=tk.LEFT, padx=(0, 2))
         tk.Label(params, text="格", **lbl_cfg).pack(side=tk.LEFT, padx=(0, 10))
 
         tk.Label(params, text="防模糊原色合并(ΔE):", **lbl_cfg).pack(side=tk.LEFT, padx=(2, 2))
@@ -224,7 +224,7 @@ class BeadToBlueprintApp(tk.Tk):
 
         tk.Checkbutton(
             params,
-            text="保留无字内部白色",
+            text="保留内部无字底色",
             variable=self.white_mode_var,
             onvalue="outer_only",
             offvalue="all_white",
@@ -295,7 +295,7 @@ class BeadToBlueprintApp(tk.Tk):
         left_box.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
         tk.Label(
             left_box,
-            text="原图与红线大格识别核对（绿线 = 检测到的 10×10 大格线）",
+            text="原图与网格识别核对（青框 = 图纸区域，绿线 = 参考大格线）",
             bg=BG_BAR,
             fg=TEXT_MAIN,
             font=("Microsoft YaHei UI", 9, "bold"),
@@ -372,10 +372,13 @@ class BeadToBlueprintApp(tk.Tk):
         self._reparse_job = self.after(180, self._reparse_now)
 
     def _build_options(self) -> ParseOptions:
-        try:
-            cpm = max(2, min(50, int(self.major_cells_var.get().strip() or "10")))
-        except ValueError:
-            cpm = 10
+        raw_cpm = self.major_cells_var.get().strip()
+        cpm: int | None = None
+        if raw_cpm and raw_cpm != "自动":
+            try:
+                cpm = max(2, min(50, int(raw_cpm)))
+            except ValueError:
+                cpm = None
         m_cols: int | None = None
         m_rows: int | None = None
         if self.manual_grid_var.get():

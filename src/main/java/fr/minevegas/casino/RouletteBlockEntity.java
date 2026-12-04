@@ -56,6 +56,7 @@ public final class RouletteBlockEntity extends BlockEntity implements MenuProvid
    private int result = -1;
    private boolean locked;
    private boolean broken;
+   private boolean statsRecorded;
    private RouletteSpin.Plan spinPlan;
    private long spinStart;
    private CasinoMachineIdentity machineIdentity;
@@ -182,8 +183,10 @@ public final class RouletteBlockEntity extends BlockEntity implements MenuProvid
                int stakedColor = RouletteMenu.stakedColor(this.bets);
                RandomSource random = server.getRandom();
                var10000 = CasinoOdds.roulette(stakedColor, chance, luck, random::nextDouble, random::nextInt);
-               me.tuanzi.util.ModLog.debug(initiator, "【赌场-轮盘】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%",
-                       chance, luck, luck * 0.5D);
+               double luckDeltaPct = luck * (stakedColor == 2 ? 1.0D / 18.0D : 1.0D) * CasinoOdds.LUCK_WIN_CHANCE_PER_POINT * 100.0D;
+               double winProbPct = CasinoOdds.rouletteWinProbability(stakedColor, chance, luck) * 100.0D;
+               me.tuanzi.util.ModLog.debug(initiator, "【赌场-轮盘】下注颜色=%d, 配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.4f%%, 生效胜率=%.4f%%",
+                       stakedColor, chance, luck, luckDeltaPct, winProbPct);
             } else {
                var10000 = server.getRandom().nextInt(37);
             }
@@ -196,6 +199,7 @@ public final class RouletteBlockEntity extends BlockEntity implements MenuProvid
             }
 
             this.locked = true;
+            this.statsRecorded = false;
             this.frame = (Integer)server.getBlockState(this.worldPosition).getValue(RouletteBlock.FRAME);
             this.spinPlan = RouletteSpin.plan(this.frame, roll);
             this.spinStart = server.getGameTime();
@@ -267,6 +271,7 @@ public final class RouletteBlockEntity extends BlockEntity implements MenuProvid
                   entity.frame = entity.spinPlan.finalFrame();
                   entity.setFrame(server, entity.frame);
                   entity.displayTicks = 20;
+                  entity.recordStats(server);
                   if (!entity.payouts.isEmpty()) {
                      entity.celebrate(server);
                   }
@@ -331,12 +336,33 @@ public final class RouletteBlockEntity extends BlockEntity implements MenuProvid
       server.addFreshEntity(item);
    }
 
+   private void recordStats(ServerLevel server) {
+      if (this.statsRecorded) {
+         return;
+      }
+      this.statsRecorded = true;
+      me.tuanzi.casino.stats.CasinoRoundOutcome fallback = this.payouts.isEmpty()
+            ? me.tuanzi.casino.stats.CasinoRoundOutcome.LOSS
+            : me.tuanzi.casino.stats.CasinoRoundOutcome.WIN;
+      me.tuanzi.casino.stats.CasinoStatsManager.recordRound(
+            server,
+            me.tuanzi.casino.stats.CasinoStatsManager.parseUuid(this.payoutTarget.owner()),
+            "roulette",
+            Arrays.asList(this.displayedBets),
+            this.payouts,
+            fallback
+      );
+   }
+
    public void onTableBroken() {
       if (!this.broken) {
          this.broken = true;
          Level var2 = this.level;
          if (var2 instanceof ServerLevel) {
             ServerLevel server = (ServerLevel)var2;
+            if (this.locked && !this.statsRecorded) {
+               this.recordStats(server);
+            }
 
             for(ServerPlayer player : server.players()) {
                AbstractContainerMenu var5 = player.containerMenu;
@@ -380,6 +406,7 @@ public final class RouletteBlockEntity extends BlockEntity implements MenuProvid
       this.frame = input.getIntOr("Frame", 0);
       this.result = input.getIntOr("Result", -1);
       this.locked = input.getBooleanOr("Locked", false);
+      this.statsRecorded = input.getBooleanOr("StatsRecorded", false);
       this.displayTicks = input.getIntOr("DisplayTicks", 0);
       int initial = input.getIntOr("SpinInitial", -1);
       int spinSteps = input.getIntOr("SpinSteps", 0);
@@ -421,6 +448,7 @@ public final class RouletteBlockEntity extends BlockEntity implements MenuProvid
       output.putInt("Frame", this.frame);
       output.putInt("Result", this.result);
       output.putBoolean("Locked", this.locked);
+      output.putBoolean("StatsRecorded", this.statsRecorded);
       output.putInt("DisplayTicks", this.displayTicks);
       if (this.spinPlan != null) {
          output.putInt("SpinInitial", this.spinPlan.initial());

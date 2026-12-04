@@ -420,7 +420,7 @@ public final class BlackjackTableBlockEntity extends BlockEntity implements Menu
             double effectiveBias = BlackjackBias.effectiveBias(baseBias, luck);
             if (luck != 0.0D) {
                me.tuanzi.util.ModLog.debug(player, "【赌场-21点】基础偏向=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%, 生效偏向=%.2f",
-                       baseBias, luck, luck * 0.5D, effectiveBias);
+                       baseBias, luck, luck * CasinoOdds.LUCK_WIN_CHANCE_PER_POINT * 100.0D, effectiveBias);
             }
             this.round = new BlackjackRound(this.shoe, this.events, effectiveBias);
             menu.showWager(this.displayStakes());
@@ -1075,6 +1075,24 @@ public final class BlackjackTableBlockEntity extends BlockEntity implements Menu
          BlackjackTableBlockEntity.this.payoutWait = 22;
          Level var8 = BlackjackTableBlockEntity.this.level;
          if (var8 instanceof ServerLevel server) {
+            UUID playerUuid = BlackjackTableBlockEntity.this.owner != null
+                  ? BlackjackTableBlockEntity.this.owner
+                  : me.tuanzi.casino.stats.CasinoStatsManager.parseUuid(BlackjackTableBlockEntity.this.payoutTarget.owner());
+            List<ItemStack> wagerStacks = new ArrayList(BlackjackTableBlockEntity.this.wager.size());
+            for(Stake stake : BlackjackTableBlockEntity.this.wager) {
+               wagerStacks.add(stake.display());
+            }
+            me.tuanzi.casino.stats.CasinoRoundOutcome fallback = result.isWin()
+                  ? me.tuanzi.casino.stats.CasinoRoundOutcome.WIN
+                  : (result.isPush() ? me.tuanzi.casino.stats.CasinoRoundOutcome.PUSH : me.tuanzi.casino.stats.CasinoRoundOutcome.LOSS);
+            me.tuanzi.casino.stats.CasinoStatsManager.recordRound(
+                  server,
+                  playerUuid,
+                  "blackjack",
+                  wagerStacks,
+                  BlackjackTableBlockEntity.this.payouts,
+                  fallback
+            );
             if (result.isWin()) {
                BlackjackTableBlockEntity.this.schedule(at + 6, RouletteMod.WIN, 1.1F, 1.0F);
                BlackjackTableBlockEntity.this.celebrate(server, result == BlackjackRound.Result.BLACKJACK);

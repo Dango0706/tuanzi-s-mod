@@ -15,6 +15,7 @@
     "LocalPlayerMixin",
     "MalilibInventoryUtilsMixin",
     "MinecraftMixin",
+    "StatsScreenMixin",
     "TitleScreenMixin",
     "WorldSculptorsPenRendererMixin"
   ],

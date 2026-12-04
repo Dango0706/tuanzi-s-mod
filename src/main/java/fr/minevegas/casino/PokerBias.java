@@ -142,6 +142,10 @@ public final class PokerBias {
       return CasinoOdds.interpolateBiasTable(RETURN, bias);
    }
 
+   public static double estimatedReturn(double bias) {
+      return CasinoOdds.interpolateBiasTable(RETURN, bias);
+   }
+
    public static boolean simpleCall(List<Integer> own, List<Integer> flop) {
       int[] cards = new int[5];
       int n = 0;

@@ -66,6 +66,7 @@ public final class SlotMachineBlockEntity extends BlockEntity implements MenuPro
    private final List<ItemStack> legacyStakes = new ArrayList();
    private boolean locked;
    private boolean broken;
+   private boolean statsRecorded;
    private long spinStart = -1L;
    private int[] from = new int[3];
    private int[] stops = new int[3];
@@ -215,8 +216,9 @@ public final class SlotMachineBlockEntity extends BlockEntity implements MenuPro
             if (forced == null && (chance >= 0 || luck != 0.0D)) {
                RandomSource random = server.getRandom();
                next = CasinoOdds.slots(chance, luck, random::nextDouble, random::nextInt);
-               me.tuanzi.util.ModLog.debug(initiator, "【赌场-老虎机】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%",
-                       chance, luck, luck * 0.5D);
+               me.tuanzi.util.ModLog.debug(initiator, "【赌场-老虎机】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%, 生效胜率=%.2f%%",
+                       chance, luck, luck * CasinoOdds.LUCK_WIN_CHANCE_PER_POINT * 100.0D,
+                       CasinoOdds.slotsWinProbability(chance, luck) * 100.0D);
             } else {
                for(int k = 0; k < 3; ++k) {
                   next[k] = forced != null ? Math.floorMod(forced[k], 8) : server.getRandom().nextInt(8);
@@ -237,6 +239,7 @@ public final class SlotMachineBlockEntity extends BlockEntity implements MenuPro
             }
 
             this.locked = true;
+            this.statsRecorded = false;
             this.payouts.clear();
             int multiplier = SlotMachineGame.evaluate(this.stops).multiplier();
 
@@ -306,6 +309,7 @@ public final class SlotMachineBlockEntity extends BlockEntity implements MenuPro
                if (machine.stage < 1 && elapsed >= (long)plan.resultTick()) {
                   machine.stage = 1;
                   machine.displayTicks = 70;
+                  machine.recordStats(server);
                   if (elapsed - (long)plan.resultTick() <= 10L) {
                      machine.announce(server, plan);
                   }
@@ -465,12 +469,34 @@ public final class SlotMachineBlockEntity extends BlockEntity implements MenuPro
       server.addFreshEntity(item);
    }
 
+   private void recordStats(ServerLevel server) {
+      if (this.statsRecorded) {
+         return;
+      }
+      this.statsRecorded = true;
+      int multiplier = SlotMachineGame.evaluate(this.stops).multiplier();
+      me.tuanzi.casino.stats.CasinoRoundOutcome fallback = multiplier > 1
+            ? me.tuanzi.casino.stats.CasinoRoundOutcome.WIN
+            : (multiplier == 1 ? me.tuanzi.casino.stats.CasinoRoundOutcome.PUSH : me.tuanzi.casino.stats.CasinoRoundOutcome.LOSS);
+      me.tuanzi.casino.stats.CasinoStatsManager.recordRound(
+            server,
+            me.tuanzi.casino.stats.CasinoStatsManager.parseUuid(this.payoutTarget.owner()),
+            "slots",
+            Arrays.asList(this.displayedBets),
+            this.payouts,
+            fallback
+      );
+   }
+
    public void onBroken() {
       if (!this.broken) {
          this.broken = true;
          Level var2 = this.level;
          if (var2 instanceof ServerLevel) {
             ServerLevel server = (ServerLevel)var2;
+            if (this.locked && !this.statsRecorded) {
+               this.recordStats(server);
+            }
             this.closeMenus(server);
 
             for(ItemStack stack : this.payouts) {
@@ -517,6 +543,7 @@ public final class SlotMachineBlockEntity extends BlockEntity implements MenuPro
       this.payoutTarget = (CasinoPayoutTarget)input.read("PayoutTarget", CasinoPayoutTarget.CODEC).orElse(CasinoPayoutTarget.EMPTY);
       this.croupierSettings = (CroupierSettings)input.read("Croupier", CroupierSettings.CODEC).orElse(CroupierSettings.EMPTY);
       this.locked = input.getBooleanOr("Locked", false);
+      this.statsRecorded = input.getBooleanOr("StatsRecorded", false);
       this.spinStart = input.getLongOr("SpinStart", -1L);
       this.seed = input.getLongOr("Seed", 0L);
       this.stage = input.getIntOr("Stage", 0);
@@ -570,6 +597,7 @@ public final class SlotMachineBlockEntity extends BlockEntity implements MenuPro
       }
 
       output.putBoolean("Locked", this.locked);
+      output.putBoolean("StatsRecorded", this.statsRecorded);
       output.putLong("SpinStart", this.spinStart);
       output.putLong("Seed", this.seed);
       output.putInt("Stage", this.stage);

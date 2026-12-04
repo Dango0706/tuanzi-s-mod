@@ -145,6 +145,10 @@
       "required": false
     },
     {
+      "id": "tuanzis_mod:dormant_repair",
+      "required": false
+    },
+    {
       "id": "tuanzis_mod:auspicious",
       "required": false
     },

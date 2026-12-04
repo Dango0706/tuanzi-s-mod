@@ -67,6 +67,8 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
    private boolean won;
    private boolean refunded;
    private boolean broken;
+   private boolean statsRecorded;
+   private String legacyPlayerUuid = "";
    private long raceStart = -1L;
    private int winner = -1;
    private long seed;
@@ -353,8 +355,9 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
             } else {
                RandomSource random = server.getRandom();
                var10001 = CasinoOdds.derby(first.lane, chance, luck, random::nextDouble, random::nextInt);
-               me.tuanzi.util.ModLog.debug(soloPlayer, "【赌场-赛鸭】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%",
-                       chance, luck, luck * 0.5D);
+               me.tuanzi.util.ModLog.debug(soloPlayer, "【赌场-赛鸭】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%, 生效胜率=%.2f%%",
+                       chance, luck, luck * CasinoOdds.LUCK_WIN_CHANCE_PER_POINT * 100.0D,
+                       CasinoOdds.derbyWinProbability(chance, luck) * 100.0D);
             }
 
             this.winner = var10001;
@@ -365,6 +368,7 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
             this.quackIndex = 0;
             this.displayTicks = 0;
             this.locked = true;
+            this.statsRecorded = false;
             this.enrollmentUntil = -1L;
             this.payouts.clear();
             Arrays.fill(this.displayedBets, ItemStack.EMPTY);
@@ -372,7 +376,8 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
             this.won = false;
             this.refunded = false;
 
-            for(Participant p : this.participants.values()) {
+            for(Map.Entry<UUID, Participant> entry : this.participants.entrySet()) {
+               Participant p = (Participant)entry.getValue();
                List<ItemStack> stakes = credits.stakes(p.escrow);
                List<ItemStack> reward = new ArrayList();
 
@@ -388,6 +393,7 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
                }
 
                credits.settle(p.escrow, reward, server.getServer().overworld().getGameTime() + (long)this.plan().resultTick() + 12L);
+               entry.setValue(new Participant(p.owner, p.name, p.lane, p.escrow, p.stakes, reward.stream().map(ItemStack::copy).toList()));
                this.won |= p.lane == this.winner;
                this.refunded |= p.lane == second;
             }
@@ -601,8 +607,9 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
                int stakedLane = DuckDerbyMenu.stakedLane(this.bets);
                RandomSource random = server.getRandom();
                var10001 = CasinoOdds.derby(stakedLane, chance, luck, random::nextDouble, random::nextInt);
-               me.tuanzi.util.ModLog.debug(initiator, "【赌场-赛鸭(传统)】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%",
-                       chance, luck, luck * 0.5D);
+               me.tuanzi.util.ModLog.debug(initiator, "【赌场-赛鸭(传统)】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%, 生效胜率=%.2f%%",
+                       chance, luck, luck * CasinoOdds.LUCK_WIN_CHANCE_PER_POINT * 100.0D,
+                       CasinoOdds.derbyWinProbability(chance, luck) * 100.0D);
             } else {
                var10001 = server.getRandom().nextInt(4);
             }
@@ -615,6 +622,8 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
             this.quackIndex = 0;
             this.displayTicks = 0;
             this.locked = true;
+            this.statsRecorded = false;
+            this.legacyPlayerUuid = initiator != null ? initiator.getUUID().toString() : "";
             this.payouts.clear();
             int second = runnerUp(this.plan());
             this.won = false;
@@ -694,6 +703,7 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
 
                if (machine.stage < 2 && elapsed >= (long)plan.resultTick()) {
                   machine.stage = 2;
+                  machine.recordStats(server);
                   if (machine.personalRound) {
                      for(Participant p : machine.participants.values()) {
                         ServerPlayer player = server.getServer().getPlayerList().getPlayer(UUID.fromString(p.owner));
@@ -832,12 +842,50 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
       server.addFreshEntity(item);
    }
 
+   private void recordStats(ServerLevel server) {
+      if (this.statsRecorded) {
+         return;
+      }
+      this.statsRecorded = true;
+      if (this.personalRound) {
+         int second = runnerUp(this.plan());
+         for(Participant p : this.participants.values()) {
+            me.tuanzi.casino.stats.CasinoRoundOutcome fallback = p.lane == this.winner
+                  ? me.tuanzi.casino.stats.CasinoRoundOutcome.WIN
+                  : (p.lane == second ? me.tuanzi.casino.stats.CasinoRoundOutcome.PUSH : me.tuanzi.casino.stats.CasinoRoundOutcome.LOSS);
+            me.tuanzi.casino.stats.CasinoStatsManager.recordRound(
+                  server,
+                  me.tuanzi.casino.stats.CasinoStatsManager.parseUuid(p.owner),
+                  "derby",
+                  p.stakes,
+                  p.reward,
+                  fallback
+            );
+         }
+      } else {
+         me.tuanzi.casino.stats.CasinoRoundOutcome fallback = this.won
+               ? me.tuanzi.casino.stats.CasinoRoundOutcome.WIN
+               : (this.refunded ? me.tuanzi.casino.stats.CasinoRoundOutcome.PUSH : me.tuanzi.casino.stats.CasinoRoundOutcome.LOSS);
+         me.tuanzi.casino.stats.CasinoStatsManager.recordRound(
+               server,
+               me.tuanzi.casino.stats.CasinoStatsManager.parseUuid(this.legacyPlayerUuid),
+               "derby",
+               Arrays.asList(this.displayedBets),
+               this.payouts,
+               fallback
+         );
+      }
+   }
+
    public void onBroken() {
       if (!this.broken) {
          this.broken = true;
          Level var2 = this.level;
          if (var2 instanceof ServerLevel) {
             ServerLevel server = (ServerLevel)var2;
+            if (this.locked && !this.statsRecorded) {
+               this.recordStats(server);
+            }
             this.closeMenus(server);
             DerbyCredits var5 = DerbyCredits.get(server.getServer());
 
@@ -920,6 +968,8 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
       this.clientMembers = (List)input.read("DerbyMembers", DerbyLobby.MEMBER_CODEC.listOf()).orElse(List.of());
       this.recoverPersonal = true;
       this.locked = input.getBooleanOr("Locked", false);
+      this.statsRecorded = input.getBooleanOr("StatsRecorded", false);
+      this.legacyPlayerUuid = input.getStringOr("LegacyPlayerUuid", "");
       this.won = input.getBooleanOr("Won", false);
       this.refunded = input.getBooleanOr("Refunded", false);
       this.raceStart = input.getLongOr("RaceStart", -1L);
@@ -974,6 +1024,10 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
 
       output.store("Drafts", DuckDerbyBlockEntity.Draft.CODEC.listOf(), savedDrafts);
       output.putBoolean("Locked", this.locked);
+      output.putBoolean("StatsRecorded", this.statsRecorded);
+      if (!this.legacyPlayerUuid.isEmpty()) {
+         output.putString("LegacyPlayerUuid", this.legacyPlayerUuid);
+      }
       output.putBoolean("Won", this.won);
       output.putBoolean("Refunded", this.refunded);
       output.putLong("RaceStart", this.raceStart);
@@ -1033,8 +1087,12 @@ public final class DuckDerbyBlockEntity extends BlockEntity implements MenuProvi
       return ClientboundBlockEntityDataPacket.create(this);
    }
 
-   private static record Participant(String owner, String name, int lane, String escrow, List<ItemStack> stakes) {
-      static final Codec<Participant> CODEC = RecordCodecBuilder.<Participant>create((i) -> i.group(Codec.STRING.fieldOf("owner").forGetter(Participant::owner), Codec.STRING.fieldOf("name").forGetter(Participant::name), Codec.INT.fieldOf("lane").forGetter(Participant::lane), Codec.STRING.fieldOf("escrow").forGetter(Participant::escrow), ItemStack.CODEC.listOf().optionalFieldOf("stakes", List.of()).forGetter(Participant::stakes)).apply(i, Participant::new));
+   private static record Participant(String owner, String name, int lane, String escrow, List<ItemStack> stakes, List<ItemStack> reward) {
+      static final Codec<Participant> CODEC = RecordCodecBuilder.<Participant>create((i) -> i.group(Codec.STRING.fieldOf("owner").forGetter(Participant::owner), Codec.STRING.fieldOf("name").forGetter(Participant::name), Codec.INT.fieldOf("lane").forGetter(Participant::lane), Codec.STRING.fieldOf("escrow").forGetter(Participant::escrow), ItemStack.CODEC.listOf().optionalFieldOf("stakes", List.of()).forGetter(Participant::stakes), ItemStack.CODEC.listOf().optionalFieldOf("reward", List.of()).forGetter(Participant::reward)).apply(i, Participant::new));
+
+      Participant(String owner, String name, int lane, String escrow, List<ItemStack> stakes) {
+         this(owner, name, lane, escrow, stakes, List.of());
+      }
    }
 
    private static record Draft(String owner, Map<String, ItemStack> slots) {

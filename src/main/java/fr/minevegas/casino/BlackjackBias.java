@@ -72,6 +72,10 @@ public final class BlackjackBias {
       return CasinoOdds.interpolateBiasTable(RETURN, bias);
    }
 
+   public static double estimatedReturn(double bias) {
+      return CasinoOdds.interpolateBiasTable(RETURN, bias);
+   }
+
    public static int bestPlay(List<Integer> player, int upCard, boolean mayDouble) {
       int pips = pips(player);
       return pips > 21 ? 0 : STRATEGY[value(upCard)][pips][hasAce(player) ? 1 : 0][mayDouble ? 1 : 0];

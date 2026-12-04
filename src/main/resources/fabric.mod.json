@@ -30,6 +30,7 @@
     ],
     "fabric-gametest": [
       "me.tuanzi.gametest.MineVegasGameTest",
+      "me.tuanzi.gametest.CasinoStatsGameTest",
       "me.tuanzi.gametest.BlueprintAndPenGameTest",
       "me.tuanzi.gametest.BlueprintRecipesGameTest",
       "me.tuanzi.gametest.BlueprintCannonGameTest",
@@ -44,7 +45,8 @@
       "me.tuanzi.gametest.SoulMerchantStationRestockGameTest",
       "me.tuanzi.gametest.ElevatorGameTest",
       "me.tuanzi.gametest.CanvasSystemGameTest",
-      "me.tuanzi.gametest.BoardGameGameTest"
+      "me.tuanzi.gametest.BoardGameGameTest",
+      "me.tuanzi.gametest.FishingTreasureLootGameTest"
     ],
     "modmenu": [
       "me.tuanzi.integration.ModMenuIntegration"

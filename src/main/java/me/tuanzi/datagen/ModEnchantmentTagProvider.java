@@ -135,6 +135,7 @@ public class ModEnchantmentTagProvider extends FabricTagsProvider<Enchantment> {
                 .addOptional(ModEnchantments.STONE_HEART)
                 .addOptional(ModEnchantments.PHARMACOLOGY)
                 .addOptional(ModEnchantments.HUSBANDRY)
+                .addOptional(ModEnchantments.DORMANT_REPAIR)
                 .addOptional(ModEnchantments.AUSPICIOUS)
                 .addOptional(ModEnchantments.ILL_OMEN);
 

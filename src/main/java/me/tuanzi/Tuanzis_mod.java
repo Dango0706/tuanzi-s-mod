@@ -86,6 +86,11 @@ public class Tuanzis_mod implements ModInitializer {
         // 注册拾荒回廊专属饰品槽同步与信标激活网络包
         PayloadTypeRegistry.clientboundPlay().register(me.tuanzi.network.CorridorAccessorySyncPacket.TYPE, me.tuanzi.network.CorridorAccessorySyncPacket.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(me.tuanzi.network.CorridorBeaconUsePacket.TYPE, me.tuanzi.network.CorridorBeaconUsePacket.CODEC);
+        // 注册赌场统计同步网络包
+        PayloadTypeRegistry.serverboundPlay().register(me.tuanzi.network.CasinoStatsRequestC2SPacket.TYPE, me.tuanzi.network.CasinoStatsRequestC2SPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(me.tuanzi.network.CasinoStatsSyncS2CPacket.TYPE, me.tuanzi.network.CasinoStatsSyncS2CPacket.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(me.tuanzi.network.CasinoStatsRequestC2SPacket.TYPE, (payload, context) ->
+                context.server().execute(() -> me.tuanzi.casino.stats.CasinoStatsManager.syncToPlayer(context.player())));
         // 注册拾荒回廊搜刮元数据热重载全量同步 S2C 网络包
         PayloadTypeRegistry.clientboundPlay().register(
                 me.tuanzi.network.scavenger.ScavengerDataSyncS2CPacket.TYPE,
@@ -727,6 +732,7 @@ public class Tuanzis_mod implements ModInitializer {
             }
             me.tuanzi.world.canvas.CanvasSpaceManager.onPlayerJoin(handler.getPlayer());
             me.tuanzi.world.canvas.CanvasPendingReturnSavedData.deliverPendingFor(handler.getPlayer());
+            me.tuanzi.casino.stats.CasinoStatsManager.syncToPlayer(handler.getPlayer());
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             me.tuanzi.world.scavenger.loot.search.SearchSessionManager.tickAllSessions(server);
@@ -772,6 +778,7 @@ public class Tuanzis_mod implements ModInitializer {
             me.tuanzi.command.WitherKillsCommand.register(dispatcher);
             me.tuanzi.command.ModConfigCommand.register(dispatcher);
             me.tuanzi.command.CanvasCommand.register(dispatcher);
+            me.tuanzi.command.CasinoStatsCommand.register(dispatcher);
         });
 
         // 初始化并入的 MineVegas Casino 模块（游戏机器、赌场装饰与赌场音响）

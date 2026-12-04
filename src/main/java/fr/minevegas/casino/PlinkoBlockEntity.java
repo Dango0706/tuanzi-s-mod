@@ -66,6 +66,8 @@ public final class PlinkoBlockEntity extends BlockEntity implements MenuProvider
    private final List<ItemStack>[] payouts = new List[3];
    private boolean locked;
    private boolean broken;
+   private boolean statsRecorded;
+   private final List<ItemStack> statsPayoutSnapshot = new ArrayList();
    private long start = -1L;
    private long seed;
    private int balls;
@@ -234,6 +236,7 @@ public final class PlinkoBlockEntity extends BlockEntity implements MenuProvider
                list.clear();
             }
 
+            this.statsPayoutSnapshot.clear();
             this.balls = 0;
 
             for(int slot = 0; slot < 3; ++slot) {
@@ -251,8 +254,9 @@ public final class PlinkoBlockEntity extends BlockEntity implements MenuProvider
                      var10002 = CasinoOdds.plinko(chance, luck, random::nextDouble, random::nextInt);
                      if (!loggedLuck) {
                         loggedLuck = true;
-                        me.tuanzi.util.ModLog.debug(initiator, "【赌场-弹珠台】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%",
-                                chance, luck, luck * 0.5D);
+                        me.tuanzi.util.ModLog.debug(initiator, "【赌场-弹珠台】配置胜率=%d, 玩家幸运=%.2f, 幸运胜率修正=%.2f%%, 生效胜率=%.2f%%",
+                                chance, luck, luck * CasinoOdds.LUCK_WIN_CHANCE_PER_POINT * 100.0D,
+                                CasinoOdds.plinkoWinProbability(chance, luck) * 100.0D);
                      }
                   } else {
                      var10002 = server.getRandom().nextInt(256);
@@ -260,7 +264,11 @@ public final class PlinkoBlockEntity extends BlockEntity implements MenuProvider
 
                   var10000[b] = var10002;
                   int quarters = PlinkoGame.quarters(PlinkoGame.pocketOf(this.paths[b]));
-                  this.payouts[b].addAll(CasinoExchange.payout(stake, quarters, 4, FairPayout.roll(this.seed, this.slotOf[b], 4), CasinoSettings.exchange(this, stake), false));
+                  List<ItemStack> ballPayouts = CasinoExchange.payout(stake, quarters, 4, FairPayout.roll(this.seed, this.slotOf[b], 4), CasinoSettings.exchange(this, stake), false);
+                  this.payouts[b].addAll(ballPayouts);
+                  for(ItemStack s : ballPayouts) {
+                     this.statsPayoutSnapshot.add(s.copy());
+                  }
                }
             }
 
@@ -275,6 +283,7 @@ public final class PlinkoBlockEntity extends BlockEntity implements MenuProvider
             }
 
             this.locked = true;
+            this.statsRecorded = false;
             this.closeMenus(server);
             this.setChanged();
             this.sync(server);
@@ -335,6 +344,7 @@ public final class PlinkoBlockEntity extends BlockEntity implements MenuProvider
                if ((machine.stage & 256) == 0 && elapsed >= (long)plan.resultTick()) {
                   machine.stage |= 256;
                   machine.displayTicks = 70;
+                  machine.recordStats(server);
                   if (elapsed - (long)plan.resultTick() <= 10L) {
                      machine.announce(server);
                   }
@@ -527,12 +537,43 @@ public final class PlinkoBlockEntity extends BlockEntity implements MenuProvider
       server.addFreshEntity(item);
    }
 
+   private void recordStats(ServerLevel server) {
+      if (this.statsRecorded) {
+         return;
+      }
+      this.statsRecorded = true;
+      long weightedQuarters = 0L;
+      long weightedBase = 0L;
+      for(int b = 0; b < this.balls; ++b) {
+         int slot = this.slotOf[b];
+         int count = slot >= 0 && slot < 3 ? this.displayedBets[slot].getCount() : 0;
+         int quarters = PlinkoGame.quarters(PlinkoGame.pocketOf(this.paths[b]));
+         weightedQuarters += (long)count * (long)quarters;
+         weightedBase += (long)count * 4L;
+      }
+      me.tuanzi.casino.stats.CasinoRoundOutcome fallback = weightedQuarters > weightedBase
+            ? me.tuanzi.casino.stats.CasinoRoundOutcome.WIN
+            : (weightedQuarters == weightedBase ? me.tuanzi.casino.stats.CasinoRoundOutcome.PUSH : me.tuanzi.casino.stats.CasinoRoundOutcome.LOSS);
+      me.tuanzi.casino.stats.CasinoStatsManager.recordRound(
+            server,
+            me.tuanzi.casino.stats.CasinoStatsManager.parseUuid(this.payoutTarget.owner()),
+            "plinko",
+            Arrays.asList(this.displayedBets),
+            this.statsPayoutSnapshot,
+            fallback
+      );
+      this.statsPayoutSnapshot.clear();
+   }
+
    public void onBroken() {
       if (!this.broken) {
          this.broken = true;
          Level var2 = this.level;
          if (var2 instanceof ServerLevel) {
             ServerLevel server = (ServerLevel)var2;
+            if (this.locked && !this.statsRecorded) {
+               this.recordStats(server);
+            }
             this.closeMenus(server);
 
             for(List<ItemStack> list : this.payouts) {
@@ -613,6 +654,11 @@ public final class PlinkoBlockEntity extends BlockEntity implements MenuProvider
       this.croupierSettings = (CroupierSettings)input.read("Croupier", CroupierSettings.CODEC).orElse(CroupierSettings.EMPTY);
       this.readGame(input);
       this.locked = input.getBooleanOr("Locked", false);
+      this.statsRecorded = input.getBooleanOr("StatsRecorded", false);
+      this.statsPayoutSnapshot.clear();
+      for(ItemStack stack : input.listOrEmpty("StatsPayoutSnapshot", ItemStack.CODEC)) {
+         this.statsPayoutSnapshot.add(stack);
+      }
       this.stage = input.getIntOr("Stage", 0);
       this.displayTicks = input.getIntOr("DisplayTicks", 0);
       this.cueIndex = -1;
@@ -651,6 +697,11 @@ public final class PlinkoBlockEntity extends BlockEntity implements MenuProvider
 
       this.writeGame(output);
       output.putBoolean("Locked", this.locked);
+      output.putBoolean("StatsRecorded", this.statsRecorded);
+      ValueOutput.TypedOutputList<ItemStack> statsList = output.<ItemStack>list("StatsPayoutSnapshot", ItemStack.CODEC);
+      for(ItemStack stack : this.statsPayoutSnapshot) {
+         statsList.add(stack);
+      }
       output.putInt("Stage", this.stage);
       output.putInt("DisplayTicks", this.displayTicks);
 
