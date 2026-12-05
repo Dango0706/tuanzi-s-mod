@@ -363,7 +363,7 @@ public final class CanvasSpaceManager {
         // 捕获返回快照并切换状态
         saveReturnSnapshotAndApplyMode(player, easelLevel, easelPos, canvasUuid);
 
-        // 传送进入画布空间中心上方
+        // 传送进入画布空间中心上方，默认朝向 +X(东) 使原点 (0,0,0) 位于视野左下、终点位于右上
         double spawnX = origin.getX() + sizeX / 2.0;
         double spawnY = origin.getY() + (meta.type() == CanvasType.FLAT_2D ? 1.5 : 1.0);
         double spawnZ = origin.getZ() + sizeZ / 2.0;
@@ -371,7 +371,7 @@ public final class CanvasSpaceManager {
                 canvasLevel,
                 new Vec3(spawnX, spawnY, spawnZ),
                 Vec3.ZERO,
-                0.0f,
+                -90.0f,
                 25.0f,
                 TeleportTransition.DO_NOTHING
         ));

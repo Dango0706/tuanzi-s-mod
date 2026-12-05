@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 public record Printer3DActionC2SPacket(BlockPos pos, int action, int scale) implements CustomPacketPayload {
     public static final int ACTION_SELECT_SCALE = 1;
     public static final int ACTION_PRINT = 2;
+    public static final int ACTION_CANCEL = 3;
 
     public static final CustomPacketPayload.Type<Printer3DActionC2SPacket> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(Tuanzis_mod.MOD_ID, "printer_3d_action"));

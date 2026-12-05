@@ -77,6 +77,7 @@ public class PrintedModelBlockEntityRenderer implements BlockEntityRenderer<Prin
         state.canvasType = meta.type();
         state.facing = blockState.hasProperty(PrintedModelBlock.FACING) ? blockState.getValue(PrintedModelBlock.FACING) : Direction.NORTH;
         state.mountMode = blockState.hasProperty(PrintedModelBlock.MOUNT_MODE) ? blockState.getValue(PrintedModelBlock.MOUNT_MODE) : PrintedModelMountMode.FLOOR;
+        state.roll = blockState.hasProperty(PrintedModelBlock.ROLL) ? blockState.getValue(PrintedModelBlock.ROLL) : 0;
         state.useLod = distSqr > (double) lodDist * lodDist;
         state.skipRender = false;
     }
@@ -122,49 +123,54 @@ public class PrintedModelBlockEntityRenderer implements BlockEntityRenderer<Prin
         float sz = scale / Math.max(1, state.sizeZ);
 
         if (is2d && state.mountMode == PrintedModelMountMode.WALL) {
+            // 贴墙局部坐标：u(右)∈[0..scale], v(上)∈[0..scale], t(朝墙外)∈[0..1/16]
             switch (state.facing) {
-                case SOUTH -> {
-                    // 贴北墙朝南：原 X->X, 原 Y(厚度)->Z(0..1/16), 原 Z(图像竖轴)->(scale - Y)
-                    poseStack.translate(0.0f, scale, 0.0f);
-                    poseStack.rotate(Axis.XP.rotationDegrees(90.0f));
-                }
                 case NORTH -> {
-                    poseStack.translate(scale, scale, 1.0f);
+                    poseStack.translate(scale, 0.0f, 1.0f);
                     poseStack.rotate(Axis.YP.rotationDegrees(180.0f));
-                    poseStack.rotate(Axis.XP.rotationDegrees(90.0f));
                 }
                 case EAST -> {
-                    poseStack.translate(0.0f, scale, scale);
+                    poseStack.translate(0.0f, 0.0f, scale);
                     poseStack.rotate(Axis.YP.rotationDegrees(90.0f));
-                    poseStack.rotate(Axis.XP.rotationDegrees(90.0f));
                 }
                 case WEST -> {
-                    poseStack.translate(1.0f, scale, 0.0f);
+                    poseStack.translate(1.0f, 0.0f, 0.0f);
                     poseStack.rotate(Axis.YP.rotationDegrees(-90.0f));
-                    poseStack.rotate(Axis.XP.rotationDegrees(90.0f));
                 }
                 default -> {
+                    // SOUTH: 贴北墙朝南，恒等 (u->+X, v->+Y, t->+Z)
                 }
             }
+            int roll = state.roll & 3;
+            if (roll != 0) {
+                float half = scale * 0.5f;
+                poseStack.translate(half, half, 0.0f);
+                poseStack.rotate(Axis.ZP.rotationDegrees(-90.0f * roll));
+                poseStack.translate(-half, -half, 0.0f);
+            }
+            // 原点左下->右上正交映射: (cx, cy, cz) -> (u=cz, v=cx, t=cy)
+            poseStack.rotate(Axis.ZP.rotationDegrees(90.0f));
+            poseStack.rotate(Axis.XP.rotationDegrees(90.0f));
             poseStack.scale(sx, sy, sz);
             return;
         }
 
-        // FLOOR / CEILING 水平旋转保持在 [0..scale, 0..scale] 正向占用区域内
+        // FLOOR / CEILING / 3D：默认进入朝东(+X)使 (0,0) 在左下、(sizeX,sizeZ) 在右上，facing.getClockWise() 顺时针旋转 90°
         switch (state.facing) {
-            case EAST -> {
-                poseStack.translate(scale, 0.0f, 0.0f);
-                poseStack.rotate(Axis.YP.rotationDegrees(-90.0f));
-            }
             case SOUTH -> {
-                poseStack.translate(scale, 0.0f, scale);
-                poseStack.rotate(Axis.YP.rotationDegrees(180.0f));
-            }
-            case WEST -> {
                 poseStack.translate(0.0f, 0.0f, scale);
                 poseStack.rotate(Axis.YP.rotationDegrees(90.0f));
             }
+            case NORTH -> {
+                poseStack.translate(scale, 0.0f, 0.0f);
+                poseStack.rotate(Axis.YP.rotationDegrees(-90.0f));
+            }
+            case EAST -> {
+                poseStack.translate(scale, 0.0f, scale);
+                poseStack.rotate(Axis.YP.rotationDegrees(180.0f));
+            }
             default -> {
+                // WEST: 面向东(+X)观察时，+X朝前(上)、+Z朝右，(0,0) 在近左(左下)
             }
         }
         if (is2d && state.mountMode == PrintedModelMountMode.CEILING) {

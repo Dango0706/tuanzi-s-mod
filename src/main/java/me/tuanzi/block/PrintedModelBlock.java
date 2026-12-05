@@ -3,11 +3,15 @@ package me.tuanzi.block;
 import me.tuanzi.block.entity.PrintedModelBlockEntity;
 import me.tuanzi.block.entity.PrintedModelPartBlockEntity;
 import me.tuanzi.init.ModBlocks;
+import me.tuanzi.util.ModLog;
 import me.tuanzi.world.canvas.CanvasMetadata;
 import me.tuanzi.world.canvas.CanvasType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -25,8 +29,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -36,18 +42,20 @@ import java.util.List;
 
 /**
  * 打印模型主方块：
- * 显示由画布烘焙出的静态 2D/3D 作品，碰撞箱自动合并，破坏仅掉落模型自身（不返还画布）。
+ * 显示由画布烘焙出的静态 2D/3D 作品，碰撞箱自动合并，支持蹲下空手右键旋转，破坏仅掉落模型自身（不返还画布）。
  */
 public class PrintedModelBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final EnumProperty<PrintedModelMountMode> MOUNT_MODE =
             EnumProperty.create("mount_mode", PrintedModelMountMode.class);
+    public static final IntegerProperty ROLL = IntegerProperty.create("roll", 0, 3);
 
     public PrintedModelBlock(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
-                .setValue(MOUNT_MODE, PrintedModelMountMode.FLOOR));
+                .setValue(MOUNT_MODE, PrintedModelMountMode.FLOOR)
+                .setValue(ROLL, 0));
     }
 
     @Override
@@ -193,6 +201,52 @@ public class PrintedModelBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide()) {
+            rotatePlacedModel(level, pos, state, player);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * 顺时针旋转已放置的打印模型 90°：2D 贴墙旋转面内朝向 (ROLL)，3D 及 2D 地面/天花板旋转水平朝向 (FACING)。
+     */
+    public static boolean rotatePlacedModel(Level level, BlockPos masterPos, BlockState state, @Nullable Player player) {
+        BlockEntity be = level.getBlockEntity(masterPos);
+        if (!(be instanceof PrintedModelBlockEntity modelBe)) {
+            return false;
+        }
+        boolean is2dWall = modelBe.getMetadata().type() != CanvasType.VOXEL_3D
+                && state.getValue(MOUNT_MODE) == PrintedModelMountMode.WALL;
+        BlockState nextState = is2dWall
+                ? state.setValue(ROLL, (state.getValue(ROLL) + 1) & 3)
+                : state.setValue(FACING, state.getValue(FACING).getClockWise());
+
+        level.setBlock(masterPos, nextState, Block.UPDATE_ALL);
+        modelBe.invalidateShapeCache();
+
+        int[] ext = modelBe.getWorldDimensions(nextState);
+        for (int dy = 0; dy < ext[1]; dy++) {
+            for (int dz = 0; dz < ext[2]; dz++) {
+                for (int dx = 0; dx < ext[0]; dx++) {
+                    BlockPos cellPos = masterPos.offset(dx, dy, dz);
+                    BlockState cellState = level.getBlockState(cellPos);
+                    level.sendBlockUpdated(cellPos, cellState, cellState, Block.UPDATE_ALL);
+                }
+            }
+        }
+        level.playSound(null, masterPos, SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 0.8F, 1.0F);
+        ModLog.debug(player, "[PrintedModelBlock] 旋转打印模型: pos=" + masterPos
+                + ", mountMode=" + nextState.getValue(MOUNT_MODE)
+                + ", facing=" + nextState.getValue(FACING)
+                + ", roll=" + nextState.getValue(ROLL));
+        return true;
+    }
+
+    @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
@@ -204,6 +258,6 @@ public class PrintedModelBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, MOUNT_MODE);
+        builder.add(FACING, MOUNT_MODE, ROLL);
     }
 }

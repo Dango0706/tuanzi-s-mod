@@ -2070,6 +2070,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("gui.tuanzis_mod.easel.occupied", "编辑空间使用中");
 
             translationBuilder.add("gui.tuanzis_mod.printer.print_btn", "打印");
+            translationBuilder.add("gui.tuanzis_mod.printer.cancel_btn", "取消");
             translationBuilder.add("gui.tuanzis_mod.printer.cost", "消耗原料: %s");
             translationBuilder.add("gui.tuanzis_mod.printer.voxels", "体素: %s / %s");
             translationBuilder.add("gui.tuanzis_mod.printer.status.ready", "就绪，可打印");
@@ -2077,14 +2078,18 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("gui.tuanzis_mod.printer.status.unset_type", "请先在画板选择 2D/3D 类型");
             translationBuilder.add("gui.tuanzis_mod.printer.status.empty_canvas", "空白画布，无法打印");
             translationBuilder.add("gui.tuanzis_mod.printer.status.exceeds_limit", "超出单次打印体素上限！");
-            translationBuilder.add("gui.tuanzis_mod.printer.status.no_material", "打印原料不足！");
+            translationBuilder.add("gui.tuanzis_mod.printer.status.no_material", "请先放入打印原料！");
             translationBuilder.add("gui.tuanzis_mod.printer.status.output_full", "输出槽已满！");
             translationBuilder.add("gui.tuanzis_mod.printer.status.corrupted", "画布数据损坏，无法打印");
+            translationBuilder.add("gui.tuanzis_mod.printer.status.printing", "打印中: %s / %s");
+            translationBuilder.add("gui.tuanzis_mod.printer.status.waiting_material", "等待补充原料: %s / %s");
 
             translationBuilder.add("gui.tuanzis_mod.copier.copy_btn", "复印");
             translationBuilder.add("gui.tuanzis_mod.copier.status.ready", "就绪，可复印");
             translationBuilder.add("gui.tuanzis_mod.copier.status.no_model", "请放入打印模型与打印原料");
             translationBuilder.add("gui.tuanzis_mod.copier.status.disabled", "服务器已禁用复印机");
+            translationBuilder.add("gui.tuanzis_mod.copier.status.copying", "复印中: %s / %s");
+            translationBuilder.add("gui.tuanzis_mod.copier.status.waiting_material", "等待补充原料: %s / %s");
 
             translationBuilder.add("gui.tuanzis_mod.paper_shredder.shred_btn", "损毁画布");
             translationBuilder.add("gui.tuanzis_mod.paper_shredder.confirm_btn", "确认损毁");
@@ -2149,6 +2154,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("message.tuanzis_mod.easel.occupied_break_denied", "画布编辑空间内仍有玩家，禁止破坏该画板！");
             translationBuilder.add("message.tuanzis_mod.easel.occupied_action_denied", "画布空间有人编辑中，请先让其退出后再操作！");
             translationBuilder.add("message.tuanzis_mod.printer.print_success", "打印完成！消耗 %s 个打印原料。");
+            translationBuilder.add("message.tuanzis_mod.printer.cancelled", "已取消打印，退还 %s 个打印原料。");
             translationBuilder.add("message.tuanzis_mod.printer.err_no_canvas", "请先放入画布！");
             translationBuilder.add("message.tuanzis_mod.printer.err_unset_type", "画布尚未选择 2D 或 3D 类型！");
             translationBuilder.add("message.tuanzis_mod.printer.err_empty_canvas", "空白画布无法打印！");
@@ -2157,6 +2163,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("message.tuanzis_mod.printer.err_output_full", "输出槽已满，请先取出成品！");
             translationBuilder.add("message.tuanzis_mod.printer.err_corrupted", "画布数据损坏，无法打印！");
             translationBuilder.add("message.tuanzis_mod.copier.copy_success", "复制完成！消耗 %s 个打印原料。");
+            translationBuilder.add("message.tuanzis_mod.copier.cancelled", "已取消复印，退还 %s 个打印原料。");
             translationBuilder.add("message.tuanzis_mod.copier.disabled", "服务器配置已禁用复印机！");
             translationBuilder.add("message.tuanzis_mod.copier.err_no_model", "请先放入要复制的打印模型！");
             translationBuilder.add("message.tuanzis_mod.copier.err_no_permission", "这是受保护的私有/他人模型，你无权复印！");
@@ -2175,10 +2182,10 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("jei.tuanzis_mod.easel.description", "【画板】\n放置后右键打开，用于放入【画布】并进入独立画布编辑空间进行创作。\n\n§e核心功能：\n1. 首次使用前选择 2D 平面（厚度1）或 3D 立体（最大 128³）类型。\n2. 每张画布拥有独立虚空空间与标准原点 (0, 0, 0)，玩家之间互不看到其他画布建筑；自带创造飞行与伤害免疫；边框开启时以蓝(X)/黄(Y)/红(Z)三色坐标轴标记原点方向。\n3. 支持 /canvas exit 退出、/canvas border 开关边界、/canvas noclip 临时穿墙、/canvas base clear|restore 清除或恢复白色底面。\n4. 退出时自动保存草稿，回到画板点击「保存画布」正式写入；所有者可设置访问权限。\n\n§e合成配方：§r上行中放纸；中行左中右为木板、纸、木板；下行木板、铁锭、木板。");
             translationBuilder.add("jei.tuanzis_mod.canvas.description", "【画布】\n记录画布空间作品的载体，支持 16/32/64/128/256 尺寸（3D 最大 128）。数据以压缩体素文件存放在游戏目录 painted/ 下，支持跨存档迁移。\n\n§e防损毁保护：\n画布免疫火焰、岩浆、仙人掌、爆炸等伤害，掉入虚空会自动传回画布主人身边；除使用【碎纸机】外无法被常规方式损毁（仅保留原版自然消失）。\n\n§e施工工具支持：\n独立画布空间及外围 8 格缓冲内支持临时放置潜影盒、蓝图大炮与蓝图桌辅助建造，保存与打印时自动忽略，退出画布前需先收走。\n\n§e合成与升级：\n1. 基础 16×16 画布：纸 + 白色染料 + 线（无序）。\n2. 扩容升级：外圈 8 张纸围绕中间画布，可逐级扩至 32/64/128/256（3D 到 128 止），旧作品自动居中保留。");
             translationBuilder.add("jei.tuanzis_mod.print_material.description", "【打印原料】\n用于 3D 打印机与复印机打印静态模型方块的消耗耗材。默认每 256 个非空体素消耗 1 个（随放大倍率同步递增）。\n\n§e合成配方：§r粘土球 + 树脂团 + 红染料 + 绿染料 + 蓝染料 + 墨囊（无序）。");
-            translationBuilder.add("jei.tuanzis_mod.printer_3d.description", "【3D 打印机】\n输入已保存的【画布】与【打印原料】，可自选 1×（单格微缩）至多格放大倍率，预览消耗与体素上限后打印输出【打印模型】。\n\n§e合成配方：§r上行 铁块、活塞、铁块；中行 红、绿、蓝染料；下行 铁块、红石、铁块。");
-            translationBuilder.add("jei.tuanzis_mod.copier.description", "【复印机】\n输入【打印模型】母版与【打印原料】，在权限校验通过后保留母版并复制出一份相同数据的【打印模型】。\n\n§e合成配方：§r上行 玻璃×3；中行 红石、3D打印机、红石；下行 粘液球、纸、粘液球。");
+            translationBuilder.add("jei.tuanzis_mod.printer_3d.description", "【3D 打印机】\n输入已保存的【画布】与【打印原料】，可自选 1×（单格微缩）至多格放大倍率，预览消耗与体素上限后打印输出【打印模型】。\n\n§e超 64 原料分批投料：§r当需求原料超过 64 个时仍可立即启动打印，界面将显示实时进度条并持续消耗原料槽（支持漏斗自动补料），中途亦可随时取消并退还已投入原料。\n\n§e合成配方：§r上行 铁块、活塞、铁块；中行 红、绿、蓝染料；下行 铁块、红石、铁块。");
+            translationBuilder.add("jei.tuanzis_mod.copier.description", "【复印机】\n输入【打印模型】母版与【打印原料】，在权限校验通过后保留母版并复制出一份相同数据的【打印模型】；当需求原料超过 64 个时支持进度条分批投料、漏斗补料与取消退料。\n\n§e合成配方：§r上行 玻璃×3；中行 红石、3D打印机、红石；下行 粘液球、纸、粘液球。");
             translationBuilder.add("jei.tuanzis_mod.paper_shredder.description", "【碎纸机】\n唯一可用于彻底损毁【画布】的机械设备。\n\n§e规则与安全机制：\n1. 严格权限：只有画布主人本人才能损毁自己的画布（未绑定主人的空白画布除外）。\n2. 二次确认：点击「损毁画布」后必须经过强警告二次确认才会生效。\n3. 材料返还：损毁后归档体素数据并释放画布创建名额，返还画布本身的合成材料（纸、白色染料、线），§c不会返还画布内建筑消耗的任何材料！\n\n§e合成配方：§r上行 铁锭、剪刀、铁锭；中行 铁锭、漏斗、铁锭；下行 石砖、红石、石砖。");
-            translationBuilder.add("jei.tuanzis_mod.printed_model.description", "【打印模型】\n由 3D 打印机制作的可放置静态模型方块。支持分块静态网格烘焙与自动合并碰撞箱（2D 模型支持地面、贴墙、天花板放置）。破坏时仅掉落自身，不返还画布。");
+            translationBuilder.add("jei.tuanzis_mod.printed_model.description", "【打印模型】\n由 3D 打印机制作的可放置静态模型方块。支持分块静态网格烘焙与自动合并碰撞箱（2D 模型支持地面、贴墙、天花板放置，原点按左下至右上对齐）。空手蹲下右键已放置的模型（含多格占位块）可顺时针旋转 90°。破坏时仅掉落自身，不返还画布。");
 
             // 棋盘对战系统（五子棋、中国象棋、国际象棋）中文翻译
             translationBuilder.add(me.tuanzi.init.ModBlocks.GOMOKU, "五子棋");
@@ -4300,6 +4307,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("gui.tuanzis_mod.easel.occupied", "Space occupied");
 
             translationBuilder.add("gui.tuanzis_mod.printer.print_btn", "Print");
+            translationBuilder.add("gui.tuanzis_mod.printer.cancel_btn", "Cancel");
             translationBuilder.add("gui.tuanzis_mod.printer.cost", "Material Cost: %s");
             translationBuilder.add("gui.tuanzis_mod.printer.voxels", "Voxels: %s / %s");
             translationBuilder.add("gui.tuanzis_mod.printer.status.ready", "Ready to print");
@@ -4307,14 +4315,18 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("gui.tuanzis_mod.printer.status.unset_type", "Select 2D or 3D in Easel first");
             translationBuilder.add("gui.tuanzis_mod.printer.status.empty_canvas", "Canvas is empty");
             translationBuilder.add("gui.tuanzis_mod.printer.status.exceeds_limit", "Exceeds print voxel limit!");
-            translationBuilder.add("gui.tuanzis_mod.printer.status.no_material", "Insufficient print material!");
+            translationBuilder.add("gui.tuanzis_mod.printer.status.no_material", "Insert print material!");
             translationBuilder.add("gui.tuanzis_mod.printer.status.output_full", "Output slot is full!");
             translationBuilder.add("gui.tuanzis_mod.printer.status.corrupted", "Canvas data corrupted");
+            translationBuilder.add("gui.tuanzis_mod.printer.status.printing", "Printing: %s / %s");
+            translationBuilder.add("gui.tuanzis_mod.printer.status.waiting_material", "Waiting for material: %s / %s");
 
             translationBuilder.add("gui.tuanzis_mod.copier.copy_btn", "Copy");
             translationBuilder.add("gui.tuanzis_mod.copier.status.ready", "Ready to copy");
             translationBuilder.add("gui.tuanzis_mod.copier.status.no_model", "Insert Model & Material");
             translationBuilder.add("gui.tuanzis_mod.copier.status.disabled", "Copying disabled by server");
+            translationBuilder.add("gui.tuanzis_mod.copier.status.copying", "Copying: %s / %s");
+            translationBuilder.add("gui.tuanzis_mod.copier.status.waiting_material", "Waiting for material: %s / %s");
 
             translationBuilder.add("gui.tuanzis_mod.paper_shredder.shred_btn", "Shred");
             translationBuilder.add("gui.tuanzis_mod.paper_shredder.confirm_btn", "Confirm");
@@ -4379,6 +4391,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("message.tuanzis_mod.easel.occupied_break_denied", "Cannot break Easel while players are inside its Canvas Space!");
             translationBuilder.add("message.tuanzis_mod.easel.occupied_action_denied", "Wait for players to exit the Canvas Space first!");
             translationBuilder.add("message.tuanzis_mod.printer.print_success", "Printed model! Consumed %s Print Material.");
+            translationBuilder.add("message.tuanzis_mod.printer.cancelled", "Printing cancelled; refunded %s Print Material.");
             translationBuilder.add("message.tuanzis_mod.printer.err_no_canvas", "Insert a Canvas first!");
             translationBuilder.add("message.tuanzis_mod.printer.err_unset_type", "Select 2D or 3D type on the Easel first!");
             translationBuilder.add("message.tuanzis_mod.printer.err_empty_canvas", "Cannot print an empty Canvas!");
@@ -4387,6 +4400,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("message.tuanzis_mod.printer.err_output_full", "Output slot is full!");
             translationBuilder.add("message.tuanzis_mod.printer.err_corrupted", "Canvas data is corrupted!");
             translationBuilder.add("message.tuanzis_mod.copier.copy_success", "Copied model! Consumed %s Print Material.");
+            translationBuilder.add("message.tuanzis_mod.copier.cancelled", "Copying cancelled; refunded %s Print Material.");
             translationBuilder.add("message.tuanzis_mod.copier.disabled", "Copier is disabled by server configuration!");
             translationBuilder.add("message.tuanzis_mod.copier.err_no_model", "Insert a Printed Model to copy!");
             translationBuilder.add("message.tuanzis_mod.copier.err_no_permission", "You do not have permission to copy this model!");
@@ -4405,10 +4419,10 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("jei.tuanzis_mod.easel.description", "[Easel]\nPlace and right-click to insert a Canvas and enter its isolated Canvas Space for building.\n\n§eFeatures:\n1. Choose 2D Flat (thickness 1) or 3D Voxel (up to 128³) before first edit.\n2. Every Canvas has its own isolated void dimension with standard origin (0, 0, 0), so players never see other builds. Borders highlight X (Blue), Y (Yellow), and Z (Red) axes from (0, 0, 0).\n3. Supports /canvas exit, /canvas border, /canvas noclip, and /canvas base clear|restore.\n4. Exiting saves a draft automatically; click 'Save Canvas' on the Easel to commit.");
             translationBuilder.add("jei.tuanzis_mod.canvas.description", "[Canvas]\nStores creative works across sizes 16/32/64/128/256 (3D max 128). Voxel data is stored in compressed files under painted/ for effortless cross-world transfer.\n\n§eDamage Protection:\nImmune to fire, lava, cactus, explosions, and void drops (automatically returns to its owner). Can only be destroyed via the Paper Shredder (or vanilla despawn).\n\n§eUtility Block Support:\nShulker Boxes, Blueprint Cannons, and Blueprint Tables can be temporarily placed inside Canvas Space (including an 8-block outer buffer) to assist building; they are excluded from saved voxels and must be collected before leaving.\n\n§eCrafting & Upgrade:\n1. 16×16 Canvas: Paper + White Dye + String.\n2. Upgrade: Surround a Canvas with 8 Paper to expand 16→32→64→128→256 (3D stops at 128), centering existing voxels automatically.");
             translationBuilder.add("jei.tuanzis_mod.print_material.description", "[Print Material]\nConsumable feedstock for the 3D Printer and Copier (default 1 per 256 non-empty voxels, scaled by print size).\n\n§eRecipe:§r Clay Ball + Resin Clump + Red/Green/Blue Dye + Ink Sac.");
-            translationBuilder.add("jei.tuanzis_mod.printer_3d.description", "[3D Printer]\nTakes a saved Canvas and Print Material, lets you choose 1× miniature or multi-block scale, previews cost and limits, and prints a Printed Model.");
-            translationBuilder.add("jei.tuanzis_mod.copier.description", "[Copier]\nTakes a Printed Model master and Print Material to produce an exact duplicate while preserving voxel data and checking permissions.");
+            translationBuilder.add("jei.tuanzis_mod.printer_3d.description", "[3D Printer]\nTakes a saved Canvas and Print Material, lets you choose 1× miniature or multi-block scale, previews cost and limits, and prints a Printed Model.\n\n§eBatch Feeding (>64 Cost):§r Even when material cost exceeds 64, you can start printing with a live progress bar, feed material batches or hoppers continuously, and cancel anytime to refund consumed material.");
+            translationBuilder.add("jei.tuanzis_mod.copier.description", "[Copier]\nTakes a Printed Model master and Print Material to produce an exact duplicate while preserving voxel data and checking permissions; supports >64 batch feeding, hopper input, progress bar, and cancel refund.");
             translationBuilder.add("jei.tuanzis_mod.paper_shredder.description", "[Paper Shredder]\nThe only machine capable of permanently destroying a Canvas.\n\n§eRules & Safety:\n1. Strict Ownership: Only the Canvas owner can shred their own Canvas (blank unowned Canvases have no owner restriction).\n2. Two-Step Confirmation: Clicking 'Shred' prompts a prominent confirmation warning.\n3. Material Refund: Archives voxel data, frees the owner's Canvas quota slot, and refunds the Canvas's own crafting materials (Paper, White Dye, String)—§cNEVER refunds blocks placed inside the Canvas!\n\n§eRecipe:§r Top: Iron Ingot, Shears, Iron Ingot; Middle: Iron Ingot, Hopper, Iron Ingot; Bottom: Stone Bricks, Redstone, Stone Bricks.");
-            translationBuilder.add("jei.tuanzis_mod.printed_model.description", "[Printed Model]\nStatic baked mesh decorative block printed from a Canvas, with greedy-merged collision boxes (2D supports floor, wall, and ceiling mounting). Breaking drops only itself, never the Canvas.");
+            translationBuilder.add("jei.tuanzis_mod.printed_model.description", "[Printed Model]\nStatic baked mesh decorative block printed from a Canvas, with greedy-merged collision boxes (2D supports floor, wall, and ceiling mounting with bottom-left to top-right origin alignment). Sneak + empty-hand right-click any placed model to rotate it 90° clockwise. Breaking drops only itself, never the Canvas.");
 
             // Board Games (Gomoku, Chinese Chess, Chess) English translations
             translationBuilder.add(me.tuanzi.init.ModBlocks.GOMOKU, "Gomoku Board");

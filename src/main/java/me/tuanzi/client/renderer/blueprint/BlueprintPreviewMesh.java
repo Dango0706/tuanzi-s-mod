@@ -33,6 +33,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.TagValueInput;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
@@ -223,6 +225,7 @@ public final class BlueprintPreviewMesh {
         private static final int INITIAL_QUADS = 64;
         private float[] xyz = new float[INITIAL_QUADS * 12];
         private float[] uv = new float[INITIAL_QUADS * 8];
+        private float[] normals = new float[INITIAL_QUADS * 3];
         private int[] colors = new int[INITIAL_QUADS * 4];
         private int[] lights = new int[INITIAL_QUADS * 4];
         private Block[] blocks = new Block[INITIAL_QUADS];
@@ -235,6 +238,7 @@ public final class BlueprintPreviewMesh {
             int newCap = blocks.length * 2;
             xyz = Arrays.copyOf(xyz, newCap * 12);
             uv = Arrays.copyOf(uv, newCap * 8);
+            normals = Arrays.copyOf(normals, newCap * 3);
             colors = Arrays.copyOf(colors, newCap * 4);
             lights = Arrays.copyOf(lights, newCap * 4);
             blocks = Arrays.copyOf(blocks, newCap);
@@ -248,6 +252,11 @@ public final class BlueprintPreviewMesh {
             blocks[qi] = block;
             blockColors[qi] = blockColor;
             altBlockColors[qi] = altBlockColor;
+
+            Vector3fc n = quad.direction().getUnitVec3f();
+            normals[qi * 3] = n.x();
+            normals[qi * 3 + 1] = n.y();
+            normals[qi * 3 + 2] = n.z();
 
             int lightEmission = quad.materialInfo().lightEmission();
             int basePos = qi * 12;
@@ -272,12 +281,23 @@ public final class BlueprintPreviewMesh {
             }
         }
 
-        void addFluidQuad(float[] qX, float[] qY, float[] qZ, float[] qU, float[] qV, int[] qCol, int[] qLight, Block block) {
+        void addFluidQuad(float[] qX, float[] qY, float[] qZ, float[] qU, float[] qV, int[] qCol, int[] qLight, float nx, float ny, float nz, Block block) {
             ensureCapacity();
             int qi = quadCount++;
             blocks[qi] = block;
             blockColors[qi] = -1;
             altBlockColors[qi] = -1;
+            float lenSq = nx * nx + ny * ny + nz * nz;
+            if (lenSq < 1e-6f) {
+                normals[qi * 3] = 0.0f;
+                normals[qi * 3 + 1] = 1.0f;
+                normals[qi * 3 + 2] = 0.0f;
+            } else {
+                float invLen = (float) (1.0 / Math.sqrt(lenSq));
+                normals[qi * 3] = nx * invLen;
+                normals[qi * 3 + 1] = ny * invLen;
+                normals[qi * 3 + 2] = nz * invLen;
+            }
             int basePos = qi * 12;
             int baseUv = qi * 8;
             int baseCol = qi * 4;
@@ -312,6 +332,9 @@ public final class BlueprintPreviewMesh {
         }
 
         public void writeTo(PoseStack.Pose pose, VertexConsumer vc, @Nullable Block selectedBlock, @Nullable Integer selectedColor, boolean matchSelected, boolean dimmedTranslucent) {
+            Matrix4f mat = pose.pose();
+            Vector3f posTmp = new Vector3f();
+            Vector3f normTmp = new Vector3f();
             for (int i = 0; i < quadCount; i++) {
                 boolean matches = matchesSelection(i, selectedBlock, selectedColor);
                 if (matches != matchSelected) continue;
@@ -319,6 +342,13 @@ public final class BlueprintPreviewMesh {
                 int basePos = i * 12;
                 int baseUv = i * 8;
                 int baseCol = i * 4;
+
+                pose.transformNormal(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2], normTmp);
+                if (normTmp.lengthSquared() > 1e-6f) {
+                    normTmp.normalize();
+                } else {
+                    normTmp.set(0.0f, 1.0f, 0.0f);
+                }
 
                 for (int v = 0; v < 4; v++) {
                     int col = colors[baseCol + v];
@@ -337,12 +367,25 @@ public final class BlueprintPreviewMesh {
                         }
                     }
 
-                    vc.addVertex(
-                            pose,
+                    mat.transformPosition(
                             xyz[basePos + v * 3],
                             xyz[basePos + v * 3 + 1],
-                            xyz[basePos + v * 3 + 2]
-                    ).setColor(col).setUv(uv[baseUv + v * 2], uv[baseUv + v * 2 + 1]).setLight(lights[baseCol + v]);
+                            xyz[basePos + v * 3 + 2],
+                            posTmp
+                    );
+                    vc.addVertex(
+                            posTmp.x,
+                            posTmp.y,
+                            posTmp.z,
+                            col,
+                            uv[baseUv + v * 2],
+                            uv[baseUv + v * 2 + 1],
+                            OverlayTexture.NO_OVERLAY,
+                            lights[baseCol + v],
+                            normTmp.x,
+                            normTmp.y,
+                            normTmp.z
+                    );
                 }
             }
         }
@@ -373,6 +416,7 @@ public final class BlueprintPreviewMesh {
             private int vCol = -1;
             private float vu, vv;
             private int vLight = LightCoordsUtil.FULL_BRIGHT;
+            private float qNx = 0.0f, qNy = 1.0f, qNz = 0.0f;
 
             private void flushIfReady() {
                 // addVertex(11-arg) 在最后一步调用 setNormal；而部分路径可能只设前几个属性，我们在每次 11-arg addVertex 或下一次 addVertex 时提交
@@ -393,8 +437,11 @@ public final class BlueprintPreviewMesh {
                 qV[i] = v;
                 qCol[i] = color;
                 qLight[i] = lightCoords;
+                qNx = nx;
+                qNy = ny;
+                qNz = nz;
                 if (vertexIndex == 4) {
-                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, qLight, currentBlock);
+                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, qLight, qNx, qNy, qNz, currentBlock);
                     vertexIndex = 0;
                 }
             }
@@ -452,8 +499,11 @@ public final class BlueprintPreviewMesh {
                 qV[i] = vv;
                 qCol[i] = vCol;
                 qLight[i] = vLight;
+                qNx = x;
+                qNy = y;
+                qNz = z;
                 if (vertexIndex == 4) {
-                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, qLight, currentBlock);
+                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, qLight, qNx, qNy, qNz, currentBlock);
                     vertexIndex = 0;
                 }
                 return this;

@@ -1,11 +1,13 @@
 package me.tuanzi.gametest;
 
 import me.tuanzi.block.PrintedModelBlock;
+import me.tuanzi.block.PrintedModelMountMode;
 import me.tuanzi.block.entity.BlueprintCannonBlockEntity;
 import me.tuanzi.block.entity.BlueprintTableBlockEntity;
 import me.tuanzi.block.entity.CopierBlockEntity;
 import me.tuanzi.block.entity.EaselBlockEntity;
 import me.tuanzi.block.entity.PaperShredderBlockEntity;
+import me.tuanzi.block.entity.PrintedModelBlockEntity;
 import me.tuanzi.block.entity.Printer3DBlockEntity;
 import me.tuanzi.init.ModBlocks;
 import me.tuanzi.init.ModDimensions;
@@ -210,42 +212,55 @@ public class CanvasSystemGameTest {
                 false, 1, null, 0
         ));
 
-        // 1. 放置 3D 打印机，测试原料不足阻止打印 -> 放入 4 个原料并选择 2x 打印
+        // 1. 放置 3D 打印机：放入 3 个原料（需求 4）应允许点击打印进入进度条并在消耗完 3 个后暂停等待补料，补入第 1 个后完成产出
         BlockPos printerRel = new BlockPos(0, 1, 0);
+        BlockPos printerAbs = helper.absolutePos(printerRel);
         helper.setBlock(printerRel, ModBlocks.PRINTER_3D.defaultBlockState());
-        Printer3DBlockEntity printer = (Printer3DBlockEntity) level.getBlockEntity(helper.absolutePos(printerRel));
+        Printer3DBlockEntity printer = (Printer3DBlockEntity) level.getBlockEntity(printerAbs);
         printer.setItem(Printer3DBlockEntity.SLOT_CANVAS, canvas);
         printer.setItem(Printer3DBlockEntity.SLOT_MATERIAL, new ItemStack(ModItems.PRINT_MATERIAL, 3));
         printer.handleAction(owner, Printer3DActionC2SPacket.ACTION_SELECT_SCALE, 2);
         printer.handleAction(owner, Printer3DActionC2SPacket.ACTION_PRINT, 2);
-        if (!printer.getItem(Printer3DBlockEntity.SLOT_OUTPUT).isEmpty()) {
-            helper.fail(Component.literal("Printer should refuse printing with 3 materials when cost is 4"));
+        for (int t = 0; t < 4; t++) {
+            Printer3DBlockEntity.serverTick(level, printerAbs, level.getBlockState(printerAbs), printer);
+        }
+        if (!printer.isPrinting()
+                || printer.getPrintConsumed() != 3
+                || printer.getCachedStatus() != Printer3DBlockEntity.STATUS_WAITING_MATERIAL
+                || !printer.getItem(Printer3DBlockEntity.SLOT_OUTPUT).isEmpty()) {
+            helper.fail(Component.literal("Printer should pause at 3/4 consumed awaiting material"));
             return;
         }
 
-        printer.setItem(Printer3DBlockEntity.SLOT_MATERIAL, new ItemStack(ModItems.PRINT_MATERIAL, 4));
-        printer.handleAction(owner, Printer3DActionC2SPacket.ACTION_PRINT, 2);
+        printer.setItem(Printer3DBlockEntity.SLOT_MATERIAL, new ItemStack(ModItems.PRINT_MATERIAL, 1));
+        for (int t = 0; t < 4; t++) {
+            Printer3DBlockEntity.serverTick(level, printerAbs, level.getBlockState(printerAbs), printer);
+        }
         ItemStack printed = printer.getItem(Printer3DBlockEntity.SLOT_OUTPUT);
-        if (!printed.is(ModBlocks.PRINTED_MODEL.asItem()) || !printer.getItem(Printer3DBlockEntity.SLOT_MATERIAL).isEmpty()) {
-            helper.fail(Component.literal("Expected printed model output and all 4 materials consumed"));
+        if (printer.isPrinting() || !printed.is(ModBlocks.PRINTED_MODEL.asItem()) || !printer.getItem(Printer3DBlockEntity.SLOT_MATERIAL).isEmpty()) {
+            helper.fail(Component.literal("Expected printed model output after feeding remaining material"));
             return;
         }
 
-        // 2. 放置复印机测试私有权限与复制
+        // 2. 放置复印机测试私有权限与分批进度复制
         BlockPos copierRel = new BlockPos(0, 1, 2);
+        BlockPos copierAbs = helper.absolutePos(copierRel);
         helper.setBlock(copierRel, ModBlocks.COPIER.defaultBlockState());
-        CopierBlockEntity copier = (CopierBlockEntity) level.getBlockEntity(helper.absolutePos(copierRel));
+        CopierBlockEntity copier = (CopierBlockEntity) level.getBlockEntity(copierAbs);
         copier.setItem(CopierBlockEntity.SLOT_MODEL, printed.copy());
         copier.setItem(CopierBlockEntity.SLOT_MATERIAL, new ItemStack(ModItems.PRINT_MATERIAL, 10));
 
         copier.handleAction(stranger, CopierActionC2SPacket.ACTION_COPY);
-        if (!copier.getItem(CopierBlockEntity.SLOT_OUTPUT).isEmpty()) {
+        if (copier.isCopying() || !copier.getItem(CopierBlockEntity.SLOT_OUTPUT).isEmpty()) {
             helper.fail(Component.literal("Stranger should not copy a PRIVATE printed model"));
             return;
         }
         copier.handleAction(owner, CopierActionC2SPacket.ACTION_COPY);
+        for (int t = 0; t < 4; t++) {
+            CopierBlockEntity.serverTick(level, copierAbs, level.getBlockState(copierAbs), copier);
+        }
         ItemStack copied = copier.getItem(CopierBlockEntity.SLOT_OUTPUT);
-        if (!copied.is(ModBlocks.PRINTED_MODEL.asItem()) || copier.getItem(CopierBlockEntity.SLOT_MATERIAL).getCount() != 6) {
+        if (copier.isCopying() || !copied.is(ModBlocks.PRINTED_MODEL.asItem()) || copier.getItem(CopierBlockEntity.SLOT_MATERIAL).getCount() != 6) {
             helper.fail(Component.literal("Owner copy should succeed and consume 4 materials"));
             return;
         }
@@ -584,6 +599,156 @@ public class CanvasSystemGameTest {
         }
 
         CanvasDimensionManager.processPendingUnloads(overworld.getServer());
+        helper.succeed();
+    }
+
+    @GameTest
+    public void testOver64BatchPrintingCancelRefundAndSneakRotate(GameTestHelper helper) throws Exception {
+        ServerLevel level = helper.getLevel();
+        for (int x = 0; x <= 6; x++) {
+            for (int z = 0; z <= 6; z++) {
+                helper.setBlock(x, 0, z, Blocks.STONE);
+                for (int y = 1; y <= 4; y++) {
+                    helper.setBlock(x, y, z, Blocks.AIR);
+                }
+            }
+        }
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+
+        // 1. 构造消耗 > 64 原料的 3D 模型（32x32x32 满 20000 体素 -> 1x 需 ceil(20000/256)+1 = 80 个原料）
+        UUID bigUuid = UUID.randomUUID();
+        CanvasVoxelData bigData = CanvasVoxelData.createEmpty(32, CanvasType.VOXEL_3D);
+        CanvasPaletteEntry stone = new CanvasPaletteEntry("minecraft:stone", -1, -1);
+        int placed = 0;
+        for (int y = 0; y < 32 && placed < 20000; y++) {
+            for (int z = 0; z < 32 && placed < 20000; z++) {
+                for (int x = 0; x < 32 && placed < 20000; x++) {
+                    bigData.setVoxel(x, y, z, stone);
+                    placed++;
+                }
+            }
+        }
+        CanvasFileStorage.writeSaved(bigUuid, bigData);
+        ItemStack bigCanvas = new ItemStack(ModItems.CANVAS);
+        CanvasMetadata.write(bigCanvas, new CanvasMetadata(
+                bigUuid, 1, 32, CanvasType.VOXEL_3D, player.getUUID(), "Tester",
+                CanvasPermission.PRIVATE, placed, System.currentTimeMillis(), bigData.computeSha256Hex(),
+                false, 1, null, 0
+        ));
+
+        BlockPos printerPos = helper.absolutePos(new BlockPos(0, 1, 0));
+        helper.setBlock(new BlockPos(0, 1, 0), ModBlocks.PRINTER_3D.defaultBlockState());
+        Printer3DBlockEntity printer = (Printer3DBlockEntity) level.getBlockEntity(printerPos);
+        printer.setItem(Printer3DBlockEntity.SLOT_CANVAS, bigCanvas);
+        printer.setItem(Printer3DBlockEntity.SLOT_MATERIAL, new ItemStack(ModItems.PRINT_MATERIAL, 64));
+
+        // 需求 > 64 时也必须为 READY 并能启动打印
+        if (printer.getCachedStatus() != Printer3DBlockEntity.STATUS_READY) {
+            helper.fail(Component.literal("Expected STATUS_READY when cost > 64 and 64 materials are inserted"));
+            return;
+        }
+        printer.handleAction(player, Printer3DActionC2SPacket.ACTION_PRINT, 1);
+        int totalCost = printer.getPrintTotalCost();
+        if (totalCost <= 64) {
+            helper.fail(Component.literal("Test setup expected cost > 64, got " + totalCost));
+            return;
+        }
+        for (int t = 0; t < 40; t++) {
+            Printer3DBlockEntity.serverTick(level, printerPos, level.getBlockState(printerPos), printer);
+        }
+        if (!printer.isPrinting() || printer.getPrintConsumed() != 64
+                || printer.getCachedStatus() != Printer3DBlockEntity.STATUS_WAITING_MATERIAL) {
+            helper.fail(Component.literal("Expected printer paused at 64/" + totalCost + " waiting material"));
+            return;
+        }
+
+        // 测试取消打印并退还已消耗的 64 个原料
+        int matBeforeCancel = player.getInventory().countItem(ModItems.PRINT_MATERIAL);
+        printer.handleAction(player, Printer3DActionC2SPacket.ACTION_CANCEL, 1);
+        if (printer.isPrinting() || player.getInventory().countItem(ModItems.PRINT_MATERIAL) != matBeforeCancel + 64) {
+            helper.fail(Component.literal("Expected ACTION_CANCEL to refund 64 materials"));
+            return;
+        }
+
+        // 重新启动并通过两批投料完成 >64 原料打印
+        printer.setItem(Printer3DBlockEntity.SLOT_MATERIAL, new ItemStack(ModItems.PRINT_MATERIAL, 64));
+        printer.handleAction(player, Printer3DActionC2SPacket.ACTION_PRINT, 1);
+        for (int t = 0; t < 40; t++) {
+            Printer3DBlockEntity.serverTick(level, printerPos, level.getBlockState(printerPos), printer);
+        }
+        printer.setItem(Printer3DBlockEntity.SLOT_MATERIAL, new ItemStack(ModItems.PRINT_MATERIAL, totalCost - 64));
+        for (int t = 0; t < 40; t++) {
+            Printer3DBlockEntity.serverTick(level, printerPos, level.getBlockState(printerPos), printer);
+        }
+        ItemStack bigModel = printer.getItem(Printer3DBlockEntity.SLOT_OUTPUT);
+        if (printer.isPrinting() || !bigModel.is(ModBlocks.PRINTED_MODEL.asItem())) {
+            helper.fail(Component.literal("Expected >64 batch print to complete after second batch"));
+            return;
+        }
+
+        // 2. 复印机 >64 分批投料验证
+        BlockPos copierPos = helper.absolutePos(new BlockPos(0, 1, 2));
+        helper.setBlock(new BlockPos(0, 1, 2), ModBlocks.COPIER.defaultBlockState());
+        CopierBlockEntity copier = (CopierBlockEntity) level.getBlockEntity(copierPos);
+        copier.setItem(CopierBlockEntity.SLOT_MODEL, bigModel.copy());
+        copier.setItem(CopierBlockEntity.SLOT_MATERIAL, new ItemStack(ModItems.PRINT_MATERIAL, 64));
+        if (copier.getCachedStatus() != CopierBlockEntity.STATUS_READY) {
+            helper.fail(Component.literal("Expected Copier STATUS_READY for >64 cost"));
+            return;
+        }
+        copier.handleAction(player, CopierActionC2SPacket.ACTION_COPY);
+        for (int t = 0; t < 40; t++) {
+            CopierBlockEntity.serverTick(level, copierPos, level.getBlockState(copierPos), copier);
+        }
+        copier.setItem(CopierBlockEntity.SLOT_MATERIAL, new ItemStack(ModItems.PRINT_MATERIAL, totalCost - 64));
+        for (int t = 0; t < 40; t++) {
+            CopierBlockEntity.serverTick(level, copierPos, level.getBlockState(copierPos), copier);
+        }
+        if (copier.isCopying() || !copier.getItem(CopierBlockEntity.SLOT_OUTPUT).is(ModBlocks.PRINTED_MODEL.asItem())) {
+            helper.fail(Component.literal("Expected Copier >64 batch copy to complete"));
+            return;
+        }
+
+        // 3. 2D 贴墙模型蹲下空手右键旋转 (ROLL 0->1->2->3->0) 与 3D 模型旋转 (FACING 顺时针)
+        UUID flatUuid = UUID.randomUUID();
+        CanvasVoxelData flatData = CanvasVoxelData.createEmpty(16, CanvasType.FLAT_2D);
+        flatData.setVoxel(0, 0, 0, stone);
+        CanvasFileStorage.writeSaved(flatUuid, flatData);
+        ItemStack wallModelItem = new ItemStack(ModBlocks.PRINTED_MODEL);
+        CanvasMetadata.write(wallModelItem, new CanvasMetadata(
+                flatUuid, 1, 16, CanvasType.FLAT_2D, player.getUUID(), "Tester",
+                CanvasPermission.PRIVATE, 1, 1L, flatData.computeSha256Hex(), false, 1, null, 0
+        ));
+
+        BlockPos wallPos = helper.absolutePos(new BlockPos(3, 2, 3));
+        level.setBlock(wallPos, ModBlocks.PRINTED_MODEL.defaultBlockState()
+                .setValue(PrintedModelBlock.FACING, Direction.SOUTH)
+                .setValue(PrintedModelBlock.MOUNT_MODE, PrintedModelMountMode.WALL)
+                .setValue(PrintedModelBlock.ROLL, 0), Block.UPDATE_ALL);
+        ((PrintedModelBlockEntity) level.getBlockEntity(wallPos)).setMetadata(CanvasMetadata.read(wallModelItem));
+
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        for (int expectedRoll = 1; expectedRoll <= 4; expectedRoll++) {
+            PrintedModelBlock.rotatePlacedModel(level, wallPos, level.getBlockState(wallPos), player);
+            int actualRoll = level.getBlockState(wallPos).getValue(PrintedModelBlock.ROLL);
+            if (actualRoll != (expectedRoll & 3)) {
+                helper.fail(Component.literal("Expected wall roll=" + (expectedRoll & 3) + ", got " + actualRoll));
+                return;
+            }
+        }
+
+        BlockPos model3dPos = helper.absolutePos(new BlockPos(5, 1, 3));
+        level.setBlock(model3dPos, ModBlocks.PRINTED_MODEL.defaultBlockState()
+                .setValue(PrintedModelBlock.FACING, Direction.NORTH)
+                .setValue(PrintedModelBlock.MOUNT_MODE, PrintedModelMountMode.FLOOR), Block.UPDATE_ALL);
+        ((PrintedModelBlockEntity) level.getBlockEntity(model3dPos)).setMetadata(CanvasMetadata.read(bigModel));
+        PrintedModelBlock.rotatePlacedModel(level, model3dPos, level.getBlockState(model3dPos), player);
+        if (level.getBlockState(model3dPos).getValue(PrintedModelBlock.FACING) != Direction.EAST) {
+            helper.fail(Component.literal("Expected 3D model facing to rotate clockwise NORTH -> EAST"));
+            return;
+        }
+
         helper.succeed();
     }
 

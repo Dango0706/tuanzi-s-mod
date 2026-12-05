@@ -848,6 +848,9 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
         return isPlayerSeatedOnSide(serverLevel, player, isFirstSide);
     }
 
+    public static final double SEAT_OFFSET_DISTANCE = 2.35;
+    public static final double SEAT_Y_OFFSET = 0.30;
+
     private void sitPlayer(ServerLevel serverLevel, ServerPlayer player, boolean isFirstSide) {
         UUID oldSeatId = isFirstSide ? firstSeatUuid : secondSeatUuid;
         removeSeatEntity(serverLevel, oldSeatId);
@@ -864,10 +867,9 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
             seatDir = isFirstSide ? facing : facing.getOpposite();
         }
 
-        double offsetDist = 1.85;
-        double sx = worldPosition.getX() + 0.5 + seatDir.getStepX() * offsetDist;
-        double sy = worldPosition.getY() + 0.05;
-        double sz = worldPosition.getZ() + 0.5 + seatDir.getStepZ() * offsetDist;
+        double sx = worldPosition.getX() + 0.5 + seatDir.getStepX() * SEAT_OFFSET_DISTANCE;
+        double sy = worldPosition.getY() + SEAT_Y_OFFSET;
+        double sz = worldPosition.getZ() + 0.5 + seatDir.getStepZ() * SEAT_OFFSET_DISTANCE;
 
         BoardSeatEntity seat = new BoardSeatEntity(serverLevel, worldPosition, isFirstSide ? 0 : 1, player.getUUID());
         float lookYaw = seatDir.getOpposite().toYRot();

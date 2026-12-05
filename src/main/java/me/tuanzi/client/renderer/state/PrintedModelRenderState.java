@@ -19,6 +19,7 @@ public class PrintedModelRenderState extends BlockEntityRenderState {
     public CanvasType canvasType = CanvasType.FLAT_2D;
     public Direction facing = Direction.NORTH;
     public PrintedModelMountMode mountMode = PrintedModelMountMode.FLOOR;
+    public int roll = 0;
     public boolean useLod = false;
     public boolean skipRender = false;
 }

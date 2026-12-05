@@ -50,12 +50,16 @@ public class PrintedModelBlockEntity extends BlockEntity {
 
     public void setMetadata(CanvasMetadata metadata) {
         this.metadata = metadata != null ? metadata : CanvasMetadata.createDefaultBlank();
-        this.cachedCellShapes.clear();
-        this.cachedShapeHash = null;
+        invalidateShapeCache();
         this.setChanged();
         if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, getBlockState(), getBlockState(), 3);
         }
+    }
+
+    public void invalidateShapeCache() {
+        this.cachedCellShapes.clear();
+        this.cachedShapeHash = null;
     }
 
     public boolean isBreakingMasterChain() {
@@ -89,8 +93,10 @@ public class PrintedModelBlockEntity extends BlockEntity {
         if (uuid == null) {
             return Shapes.block();
         }
+        int roll = state.hasProperty(PrintedModelBlock.ROLL) ? state.getValue(PrintedModelBlock.ROLL) : 0;
         String keyHash = metadata.dataHash() + ":" + state.getValue(PrintedModelBlock.FACING).getSerializedName()
                 + ":" + state.getValue(PrintedModelBlock.MOUNT_MODE).getSerializedName()
+                + ":" + roll
                 + ":" + metadata.printScale();
         if (!keyHash.equals(cachedShapeHash)) {
             cachedCellShapes.clear();
@@ -117,14 +123,14 @@ public class PrintedModelBlockEntity extends BlockEntity {
         Direction facing = state.getValue(PrintedModelBlock.FACING);
         PrintedModelMountMode mode = state.getValue(PrintedModelBlock.MOUNT_MODE);
 
-        int[] canonCell = mapWorldCellToCanonical(worldCx, worldCy, worldCz, scale, is2d, facing, mode);
+        int[] canonCell = mapWorldCellToCanonical(worldCx, worldCy, worldCz, scale, is2d, facing, mode, roll);
         List<VoxelCollisionMerger.Box16> rawBoxes = VoxelCollisionMerger.computeCellBoxes(
                 voxelData, canonW, canonH, canonL,
                 canonCell[0], canonCell[1], canonCell[2]
         );
         List<VoxelCollisionMerger.Box16> transformed = new ArrayList<>(rawBoxes.size());
         for (VoxelCollisionMerger.Box16 box : rawBoxes) {
-            transformed.add(transformBox16(box, is2d, facing, mode));
+            transformed.add(transformBox16(box, is2d, facing, mode, roll));
         }
         VoxelShape shape = VoxelCollisionMerger.toVoxelShape(transformed);
         if (shape.isEmpty() && worldCx == 0 && worldCy == 0 && worldCz == 0) {
@@ -157,31 +163,64 @@ public class PrintedModelBlockEntity extends BlockEntity {
             int scale, boolean is2d,
             Direction facing, PrintedModelMountMode mode
     ) {
+        return mapWorldCellToCanonical(wx, wy, wz, scale, is2d, facing, mode, 0);
+    }
+
+    public static int[] mapWorldCellToCanonical(
+            int wx, int wy, int wz,
+            int scale, boolean is2d,
+            Direction facing, PrintedModelMountMode mode,
+            int roll
+    ) {
         if (is2d && mode == PrintedModelMountMode.WALL) {
-            int cz = Math.max(0, Math.min(scale - 1, scale - 1 - wy));
-            int cx = switch (facing) {
-                case SOUTH -> wx;
+            int cvPrime = wy;
+            int cuPrime = switch (facing) {
                 case NORTH -> scale - 1 - wx;
                 case EAST -> scale - 1 - wz;
                 case WEST -> wz;
                 default -> wx;
             };
-            return new int[]{Math.max(0, Math.min(scale - 1, cx)), 0, cz};
+            int cu;
+            int cv;
+            switch (roll & 3) {
+                case 1 -> {
+                    cu = scale - 1 - cvPrime;
+                    cv = cuPrime;
+                }
+                case 2 -> {
+                    cu = scale - 1 - cuPrime;
+                    cv = scale - 1 - cvPrime;
+                }
+                case 3 -> {
+                    cu = cvPrime;
+                    cv = scale - 1 - cuPrime;
+                }
+                default -> {
+                    cu = cuPrime;
+                    cv = cvPrime;
+                }
+            }
+            // 原点左下->右上：u = cz, v = cx
+            return new int[]{
+                    Math.max(0, Math.min(scale - 1, cv)),
+                    0,
+                    Math.max(0, Math.min(scale - 1, cu))
+            };
         }
         int cx;
         int cz;
         switch (facing) {
-            case EAST -> {
+            case SOUTH -> {
+                cx = scale - 1 - wz;
+                cz = wx;
+            }
+            case NORTH -> {
                 cx = wz;
                 cz = scale - 1 - wx;
             }
-            case SOUTH -> {
+            case EAST -> {
                 cx = scale - 1 - wx;
                 cz = scale - 1 - wz;
-            }
-            case WEST -> {
-                cx = scale - 1 - wz;
-                cz = wx;
             }
             default -> {
                 cx = wx;
@@ -201,15 +240,61 @@ public class PrintedModelBlockEntity extends BlockEntity {
             Direction facing,
             PrintedModelMountMode mode
     ) {
+        return transformBox16(b, is2d, facing, mode, 0);
+    }
+
+    public static VoxelCollisionMerger.Box16 transformBox16(
+            VoxelCollisionMerger.Box16 b,
+            boolean is2d,
+            Direction facing,
+            PrintedModelMountMode mode,
+            int roll
+    ) {
         if (is2d && mode == PrintedModelMountMode.WALL) {
-            int wy0 = 16 - b.maxZ();
-            int wy1 = 16 - b.minZ();
+            int u0 = b.minZ();
+            int u1 = b.maxZ();
+            int v0 = b.minX();
+            int v1 = b.maxX();
+            int t0 = b.minY();
+            int t1 = b.maxY();
+
+            int ru0;
+            int ru1;
+            int rv0;
+            int rv1;
+            switch (roll & 3) {
+                case 1 -> {
+                    ru0 = v0;
+                    ru1 = v1;
+                    rv0 = 16 - u1;
+                    rv1 = 16 - u0;
+                }
+                case 2 -> {
+                    ru0 = 16 - u1;
+                    ru1 = 16 - u0;
+                    rv0 = 16 - v1;
+                    rv1 = 16 - v0;
+                }
+                case 3 -> {
+                    ru0 = 16 - v1;
+                    ru1 = 16 - v0;
+                    rv0 = u0;
+                    rv1 = u1;
+                }
+                default -> {
+                    ru0 = u0;
+                    ru1 = u1;
+                    rv0 = v0;
+                    rv1 = v1;
+                }
+            }
+
             return switch (facing) {
-                case SOUTH -> new VoxelCollisionMerger.Box16(b.minX(), wy0, b.minY(), b.maxX(), wy1, b.maxY());
-                case NORTH -> new VoxelCollisionMerger.Box16(16 - b.maxX(), wy0, 16 - b.maxY(), 16 - b.minX(), wy1, 16 - b.minY());
-                case EAST -> new VoxelCollisionMerger.Box16(b.minY(), wy0, 16 - b.maxX(), b.maxY(), wy1, 16 - b.minX());
-                case WEST -> new VoxelCollisionMerger.Box16(16 - b.maxY(), wy0, b.minX(), 16 - b.minY(), wy1, b.maxX());
-                default -> b;
+                case SOUTH -> new VoxelCollisionMerger.Box16(ru0, rv0, t0, ru1, rv1, t1);
+                case NORTH -> new VoxelCollisionMerger.Box16(16 - ru1, rv0, 16 - t1, 16 - ru0, rv1, 16 - t0);
+                case EAST -> new VoxelCollisionMerger.Box16(t0, rv0, 16 - ru1, t1, rv1, 16 - ru0);
+                case WEST -> new VoxelCollisionMerger.Box16(16 - t1, rv0, ru0, 16 - t0, rv1, ru1);
+                default -> new VoxelCollisionMerger.Box16(ru0, rv0, t0, ru1, rv1, t1);
             };
         }
 
@@ -217,9 +302,9 @@ public class PrintedModelBlockEntity extends BlockEntity {
         int y1 = (is2d && mode == PrintedModelMountMode.CEILING) ? (16 - b.minY()) : b.maxY();
 
         return switch (facing) {
-            case EAST -> new VoxelCollisionMerger.Box16(16 - b.maxZ(), y0, b.minX(), 16 - b.minZ(), y1, b.maxX());
-            case SOUTH -> new VoxelCollisionMerger.Box16(16 - b.maxX(), y0, 16 - b.maxZ(), 16 - b.minX(), y1, 16 - b.minZ());
-            case WEST -> new VoxelCollisionMerger.Box16(b.minZ(), y0, 16 - b.maxX(), b.maxZ(), y1, 16 - b.minX());
+            case SOUTH -> new VoxelCollisionMerger.Box16(b.minZ(), y0, 16 - b.maxX(), b.maxZ(), y1, 16 - b.minX());
+            case NORTH -> new VoxelCollisionMerger.Box16(16 - b.maxZ(), y0, b.minX(), 16 - b.minZ(), y1, b.maxX());
+            case EAST -> new VoxelCollisionMerger.Box16(16 - b.maxX(), y0, 16 - b.maxZ(), 16 - b.minX(), y1, 16 - b.minZ());
             default -> new VoxelCollisionMerger.Box16(b.minX(), y0, b.minZ(), b.maxX(), y1, b.maxZ());
         };
     }

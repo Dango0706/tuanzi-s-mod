@@ -24,7 +24,7 @@ public class Printer3DMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public Printer3DMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, new SimpleContainer(3), new SimpleContainerData(15));
+        this(containerId, playerInventory, new SimpleContainer(3), new SimpleContainerData(20));
     }
 
     public Printer3DMenu(int containerId, Inventory playerInventory, Container container, ContainerData data) {
@@ -32,14 +32,19 @@ public class Printer3DMenu extends AbstractContainerMenu {
         this.container = container;
         this.data = data;
         checkContainerSize(container, 3);
-        checkContainerDataCount(data, 15);
+        checkContainerDataCount(data, 20);
         container.startOpen(playerInventory.player);
 
-        // Slot 0: 画布输入
+        // Slot 0: 画布输入（打印期间锁定不可更换/取出）
         this.addSlot(new Slot(container, Printer3DBlockEntity.SLOT_CANVAS, 16, 22) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return stack.is(ModItems.CANVAS);
+                return !isPrinting() && stack.is(ModItems.CANVAS);
+            }
+
+            @Override
+            public boolean mayPickup(Player player) {
+                return !isPrinting();
             }
 
             @Override
@@ -111,6 +116,18 @@ public class Printer3DMenu extends AbstractContainerMenu {
         int ord = data.get(14);
         CanvasType[] values = CanvasType.values();
         return (ord >= 0 && ord < values.length) ? values[ord] : CanvasType.UNSET;
+    }
+
+    public boolean isPrinting() {
+        return data.get(15) != 0;
+    }
+
+    public int getConsumedMaterial() {
+        return BlueprintTableMenu.reconstructInt(data.get(16), data.get(17));
+    }
+
+    public int getTargetCost() {
+        return BlueprintTableMenu.reconstructInt(data.get(18), data.get(19));
     }
 
     @Override

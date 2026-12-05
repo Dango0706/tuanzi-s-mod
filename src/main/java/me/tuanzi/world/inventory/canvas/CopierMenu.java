@@ -24,7 +24,7 @@ public class CopierMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public CopierMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, new SimpleContainer(3), new SimpleContainerData(8));
+        this(containerId, playerInventory, new SimpleContainer(3), new SimpleContainerData(13));
     }
 
     public CopierMenu(int containerId, Inventory playerInventory, Container container, ContainerData data) {
@@ -32,14 +32,19 @@ public class CopierMenu extends AbstractContainerMenu {
         this.container = container;
         this.data = data;
         checkContainerSize(container, 3);
-        checkContainerDataCount(data, 8);
+        checkContainerDataCount(data, 13);
         container.startOpen(playerInventory.player);
 
-        // Slot 0: 母版模型
+        // Slot 0: 母版模型（复印期间锁定不可更换/取出）
         this.addSlot(new Slot(container, CopierBlockEntity.SLOT_MODEL, 16, 26) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return stack.is(ModBlocks.PRINTED_MODEL.asItem());
+                return !isCopying() && stack.is(ModBlocks.PRINTED_MODEL.asItem());
+            }
+
+            @Override
+            public boolean mayPickup(Player player) {
+                return !isCopying();
             }
         });
 
@@ -88,6 +93,18 @@ public class CopierMenu extends AbstractContainerMenu {
 
     public ItemStack getModelStack() {
         return this.slots.get(0).getItem();
+    }
+
+    public boolean isCopying() {
+        return data.get(8) != 0;
+    }
+
+    public int getConsumedMaterial() {
+        return BlueprintTableMenu.reconstructInt(data.get(9), data.get(10));
+    }
+
+    public int getTargetCost() {
+        return BlueprintTableMenu.reconstructInt(data.get(11), data.get(12));
     }
 
     @Override

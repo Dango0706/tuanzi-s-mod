@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier;
  */
 public record CopierActionC2SPacket(BlockPos pos, int action) implements CustomPacketPayload {
     public static final int ACTION_COPY = 1;
+    public static final int ACTION_CANCEL = 2;
 
     public static final CustomPacketPayload.Type<CopierActionC2SPacket> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(Tuanzis_mod.MOD_ID, "copier_action"));

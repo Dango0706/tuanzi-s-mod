@@ -245,6 +245,13 @@ public class BoardGameGameTest {
             return;
         }
         if (host.getVehicle() instanceof BoardSeatEntity seat) {
+            double dist = Math.hypot(seat.getX() - (absCenter.getX() + 0.5), seat.getZ() - (absCenter.getZ() + 0.5));
+            double dy = seat.getY() - absCenter.getY();
+            if (Math.abs(dist - AbstractBoardGameBlockEntity.SEAT_OFFSET_DISTANCE) > 1e-3
+                    || Math.abs(dy - AbstractBoardGameBlockEntity.SEAT_Y_OFFSET) > 1e-3) {
+                helper.fail(Component.literal("Expected seat offset (dist=2.35, dy=0.30), got dist=" + dist + ", dy=" + dy));
+                return;
+            }
             host.stopRiding();
             be.onSeatVacated(seat.getSeatSide(), host.getUUID(), seat.getUUID());
         }

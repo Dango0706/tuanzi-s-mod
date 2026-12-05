@@ -13,17 +13,23 @@ import me.tuanzi.world.canvas.CanvasVoxelData;
 import me.tuanzi.world.inventory.canvas.Printer3DMenu;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -33,9 +39,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /**
- * 3D 打印机方块实体：校验画布尺寸、体素上限与打印原料消耗，生成静态打印模型方块。
+ * 3D 打印机方块实体：校验画布尺寸、体素上限与打印原料消耗，支持分批投料进度条打印与取消退料。
  */
-public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, Container {
+public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, WorldlyContainer {
     public static final int SLOT_CANVAS = 0;
     public static final int SLOT_MATERIAL = 1;
     public static final int SLOT_OUTPUT = 2;
@@ -48,9 +54,19 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
     public static final int STATUS_NO_MATERIAL = 5;
     public static final int STATUS_OUTPUT_FULL = 6;
     public static final int STATUS_CORRUPTED = 7;
+    public static final int STATUS_PRINTING = 8;
+    public static final int STATUS_WAITING_MATERIAL = 9;
+
+    public static final int MATERIAL_CONSUME_PER_TICK = 2;
+    private static final int[] HOPPER_INPUT_SLOTS = {SLOT_MATERIAL};
+    private static final int[] HOPPER_OUTPUT_SLOTS = {SLOT_OUTPUT};
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
     private int selectedScale = 1;
+    private boolean printing = false;
+    private int printTotalCost = 0;
+    private int printConsumed = 0;
+    private int lockedScale = 1;
 
     private int cachedStatus = STATUS_NO_CANVAS;
     private int cachedCost = 0;
@@ -79,6 +95,11 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
                 case 12 -> cachedNonEmpty >>> 16;
                 case 13 -> cachedCanvasSize;
                 case 14 -> cachedCanvasTypeOrd;
+                case 15 -> printing ? 1 : 0;
+                case 16 -> printConsumed & 0xFFFF;
+                case 17 -> printConsumed >>> 16;
+                case 18 -> printTotalCost & 0xFFFF;
+                case 19 -> printTotalCost >>> 16;
                 default -> 0;
             };
         }
@@ -92,12 +113,115 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
 
         @Override
         public int getCount() {
-            return 15;
+            return 20;
         }
     };
 
     public Printer3DBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.PRINTER_3D_BLOCK_ENTITY, pos, state);
+    }
+
+    public boolean isPrinting() {
+        return printing;
+    }
+
+    public int getPrintConsumed() {
+        return printConsumed;
+    }
+
+    public int getPrintTotalCost() {
+        return printTotalCost;
+    }
+
+    public int getCachedStatus() {
+        recomputePreviewStats();
+        return cachedStatus;
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, Printer3DBlockEntity be) {
+        be.tickPrintStep();
+    }
+
+    public void tickPrintStep() {
+        if (!printing || this.level == null || this.level.isClientSide()) {
+            return;
+        }
+        ItemStack canvas = items.get(SLOT_CANVAS);
+        if (canvas.isEmpty() || !canvas.is(ModItems.CANVAS)) {
+            abortPrintWithDrop();
+            return;
+        }
+        CanvasMetadata meta = CanvasFileStorage.ensureMaterialized(canvas);
+        if (meta.corrupted() || meta.type() == CanvasType.UNSET || meta.uuid() == null
+                || !CanvasFileStorage.hasSavedFile(meta.uuid())) {
+            abortPrintWithDrop();
+            return;
+        }
+        if (!canOutputAccept(1)) {
+            return;
+        }
+
+        if (printConsumed < printTotalCost) {
+            ItemStack material = items.get(SLOT_MATERIAL);
+            if (!material.isEmpty() && material.is(ModItems.PRINT_MATERIAL)) {
+                int remaining = printTotalCost - printConsumed;
+                int take = Math.min(MATERIAL_CONSUME_PER_TICK, Math.min(remaining, material.getCount()));
+                if (take > 0) {
+                    material.shrink(take);
+                    if (material.isEmpty()) {
+                        items.set(SLOT_MATERIAL, ItemStack.EMPTY);
+                    }
+                    printConsumed += take;
+                    setChanged();
+                }
+            }
+        }
+
+        if (printConsumed >= printTotalCost) {
+            UUID modelUuid = UUID.randomUUID();
+            if (!CanvasFileStorage.createImmutablePrintSnapshot(meta.uuid(), modelUuid)) {
+                abortPrintWithDrop();
+                return;
+            }
+            ItemStack outputModel = new ItemStack(ModBlocks.PRINTED_MODEL);
+            CanvasMetadata modelMeta = meta.withPrintSnapshot(modelUuid, lockedScale);
+            CanvasMetadata.write(outputModel, modelMeta);
+            items.set(SLOT_OUTPUT, outputModel);
+
+            int totalCost = printTotalCost;
+            UUID sourceUuid = meta.uuid();
+            int usedScale = lockedScale;
+            this.printing = false;
+            this.printTotalCost = 0;
+            this.printConsumed = 0;
+            recomputePreviewStats();
+            setChanged();
+            this.level.playSound(null, this.worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.7F, 1.0F);
+            ModLog.debug("【3D打印机】分批打印完成: sourceCanvas=" + sourceUuid + ", modelUuid=" + modelUuid
+                    + ", scale=" + usedScale + ", cost=" + totalCost);
+        }
+    }
+
+    private void abortPrintWithDrop() {
+        int refund = this.printConsumed;
+        this.printing = false;
+        this.printTotalCost = 0;
+        this.printConsumed = 0;
+        if (refund > 0 && this.level != null && !this.level.isClientSide()) {
+            dropMaterialStacks(this.level, this.worldPosition, refund);
+        }
+        recomputePreviewStats();
+        setChanged();
+    }
+
+    private static void dropMaterialStacks(Level level, BlockPos pos, int count) {
+        int remaining = count;
+        while (remaining > 0) {
+            int batch = Math.min(64, remaining);
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                    new ItemStack(ModItems.PRINT_MATERIAL, batch));
+            remaining -= batch;
+        }
     }
 
     private void recomputePreviewStats() {
@@ -119,6 +243,21 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
         cachedCanvasSize = meta.size();
         cachedCanvasTypeOrd = meta.type().ordinal();
         cachedLimit = CanvasPrintCalculator.getVoxelLimitForType(meta.type());
+
+        if (printing) {
+            selectedScale = lockedScale;
+            cachedCost = printTotalCost;
+            cachedNonEmpty = meta.nonEmptyVoxels();
+            if (!canOutputAccept(1)) {
+                cachedStatus = STATUS_OUTPUT_FULL;
+            } else if (getMaterialCount() > 0 || printConsumed >= printTotalCost) {
+                cachedStatus = STATUS_PRINTING;
+            } else {
+                cachedStatus = STATUS_WAITING_MATERIAL;
+            }
+            return;
+        }
+
         selectedScale = CanvasPrintCalculator.clampScale(selectedScale, meta.size(), meta.type());
 
         if (meta.corrupted()) {
@@ -160,7 +299,7 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
             cachedStatus = STATUS_EXCEEDS_LIMIT;
         } else if (!canOutputAccept(1)) {
             cachedStatus = STATUS_OUTPUT_FULL;
-        } else if (getMaterialCount() < report.materialCost()) {
+        } else if (getMaterialCount() <= 0) {
             cachedStatus = STATUS_NO_MATERIAL;
         } else {
             cachedStatus = STATUS_READY;
@@ -179,6 +318,9 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
 
     public void handleAction(ServerPlayer player, int action, int scale) {
         if (action == Printer3DActionC2SPacket.ACTION_SELECT_SCALE) {
+            if (printing) {
+                return;
+            }
             ItemStack canvas = items.get(SLOT_CANVAS);
             if (!canvas.isEmpty()) {
                 CanvasMetadata meta = CanvasMetadata.read(canvas);
@@ -192,7 +334,37 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
             return;
         }
 
+        if (action == Printer3DActionC2SPacket.ACTION_CANCEL) {
+            if (!printing) {
+                return;
+            }
+            int refund = this.printConsumed;
+            this.printing = false;
+            this.printTotalCost = 0;
+            this.printConsumed = 0;
+            int remaining = refund;
+            while (remaining > 0) {
+                int batch = Math.min(64, remaining);
+                ItemStack stack = new ItemStack(ModItems.PRINT_MATERIAL, batch);
+                if (!player.getInventory().add(stack) && !stack.isEmpty() && this.level != null) {
+                    Containers.dropItemStack(this.level, this.worldPosition.getX() + 0.5,
+                            this.worldPosition.getY() + 0.5, this.worldPosition.getZ() + 0.5, stack);
+                }
+                remaining -= batch;
+            }
+            recomputePreviewStats();
+            setChanged();
+            player.containerMenu.broadcastChanges();
+            player.sendSystemMessage(Component.translatable("message.tuanzis_mod.printer.cancelled", refund)
+                    .withStyle(ChatFormatting.YELLOW));
+            ModLog.debug(player, "【3D打印机】取消打印任务: refunded=" + refund);
+            return;
+        }
+
         if (action == Printer3DActionC2SPacket.ACTION_PRINT) {
+            if (printing) {
+                return;
+            }
             recomputePreviewStats();
             if (cachedStatus != STATUS_READY) {
                 String msgKey = switch (cachedStatus) {
@@ -209,46 +381,51 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
                 return;
             }
 
-            ItemStack canvas = items.get(SLOT_CANVAS);
-            CanvasMetadata meta = CanvasFileStorage.ensureMaterialized(canvas);
-            if (meta.uuid() == null) {
-                return;
-            }
-            int cost = cachedCost;
-            ItemStack material = items.get(SLOT_MATERIAL);
-            if (material.isEmpty() || !material.is(ModItems.PRINT_MATERIAL) || material.getCount() < cost) {
+            if (cachedCost <= 0 || getMaterialCount() <= 0) {
                 player.sendSystemMessage(Component.translatable("message.tuanzis_mod.printer.err_no_material").withStyle(ChatFormatting.RED));
                 return;
             }
-            if (!items.get(SLOT_OUTPUT).isEmpty()) {
+            if (!canOutputAccept(1)) {
                 player.sendSystemMessage(Component.translatable("message.tuanzis_mod.printer.err_output_full").withStyle(ChatFormatting.RED));
                 return;
             }
 
-            UUID modelUuid = UUID.randomUUID();
-            if (!CanvasFileStorage.createImmutablePrintSnapshot(meta.uuid(), modelUuid)) {
-                player.sendSystemMessage(Component.translatable("message.tuanzis_mod.printer.err_corrupted").withStyle(ChatFormatting.RED));
-                return;
-            }
-
-            material.shrink(cost);
-            if (material.isEmpty()) {
-                items.set(SLOT_MATERIAL, ItemStack.EMPTY);
-            }
-
-            ItemStack outputModel = new ItemStack(ModBlocks.PRINTED_MODEL);
-            CanvasMetadata modelMeta = meta.withPrintSnapshot(modelUuid, selectedScale);
-            CanvasMetadata.write(outputModel, modelMeta);
-            items.set(SLOT_OUTPUT, outputModel);
-
+            this.printing = true;
+            this.printTotalCost = cachedCost;
+            this.printConsumed = 0;
+            this.lockedScale = selectedScale;
+            ModLog.debug(player, "【3D打印机】开启分批打印任务: totalCost=" + printTotalCost + ", scale=" + lockedScale);
+            tickPrintStep();
             recomputePreviewStats();
             setChanged();
             player.containerMenu.broadcastChanges();
-            player.sendSystemMessage(Component.translatable("message.tuanzis_mod.printer.print_success", cost)
-                    .withStyle(ChatFormatting.GREEN));
-            ModLog.debug(player, "【3D打印机】打印成功: sourceCanvas=" + meta.uuid() + ", modelUuid=" + modelUuid
-                    + ", scale=" + selectedScale + ", cost=" + cost);
         }
+    }
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        return side == Direction.DOWN ? HOPPER_OUTPUT_SLOTS : HOPPER_INPUT_SLOTS;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack itemStack, @Nullable Direction direction) {
+        return slot == SLOT_MATERIAL && itemStack.is(ModItems.PRINT_MATERIAL);
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction direction) {
+        return slot == SLOT_OUTPUT;
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (this.printConsumed > 0 && this.level != null && !this.level.isClientSide()) {
+            dropMaterialStacks(this.level, pos, this.printConsumed);
+        }
+        this.printing = false;
+        this.printTotalCost = 0;
+        this.printConsumed = 0;
     }
 
     @Override
@@ -332,6 +509,10 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
         items.clear();
         ContainerHelper.loadAllItems(input, items);
         selectedScale = Math.max(1, input.getIntOr("SelectedScale", 1));
+        printing = input.getBooleanOr("Printing", false);
+        printTotalCost = Math.max(0, input.getIntOr("PrintTotalCost", 0));
+        printConsumed = Math.max(0, input.getIntOr("PrintConsumed", 0));
+        lockedScale = Math.max(1, input.getIntOr("LockedScale", selectedScale));
     }
 
     @Override
@@ -339,5 +520,9 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, C
         super.saveAdditional(output);
         ContainerHelper.saveAllItems(output, items);
         output.putInt("SelectedScale", selectedScale);
+        output.putBoolean("Printing", printing);
+        output.putInt("PrintTotalCost", printTotalCost);
+        output.putInt("PrintConsumed", printConsumed);
+        output.putInt("LockedScale", lockedScale);
     }
 }

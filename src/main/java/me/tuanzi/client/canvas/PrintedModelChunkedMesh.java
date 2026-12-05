@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.block.FluidRenderer;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
@@ -23,6 +24,8 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import java.util.ArrayList;
@@ -228,6 +231,7 @@ public final class PrintedModelChunkedMesh {
         private static final int INITIAL_QUADS = 32;
         private float[] xyz = new float[INITIAL_QUADS * 12];
         private float[] uv = new float[INITIAL_QUADS * 8];
+        private float[] normals = new float[INITIAL_QUADS * 3];
         private int[] colors = new int[INITIAL_QUADS * 4];
         private boolean[] emissive = new boolean[INITIAL_QUADS];
         public int quadCount = 0;
@@ -237,6 +241,7 @@ public final class PrintedModelChunkedMesh {
             int newCap = emissive.length * 2;
             xyz = Arrays.copyOf(xyz, newCap * 12);
             uv = Arrays.copyOf(uv, newCap * 8);
+            normals = Arrays.copyOf(normals, newCap * 3);
             colors = Arrays.copyOf(colors, newCap * 4);
             emissive = Arrays.copyOf(emissive, newCap);
         }
@@ -249,6 +254,10 @@ public final class PrintedModelChunkedMesh {
             ensureCapacity();
             int qi = quadCount++;
             emissive[qi] = blockEmission > 0 || quad.materialInfo().lightEmission() > 0;
+            Vector3fc n = quad.direction().getUnitVec3f();
+            normals[qi * 3] = n.x();
+            normals[qi * 3 + 1] = n.y();
+            normals[qi * 3 + 2] = n.z();
             int basePos = qi * 12;
             int baseUv = qi * 8;
             int baseCol = qi * 4;
@@ -267,10 +276,21 @@ public final class PrintedModelChunkedMesh {
             }
         }
 
-        void addFluidQuad(float[] qX, float[] qY, float[] qZ, float[] qU, float[] qV, int[] qCol, boolean isEmissive) {
+        void addFluidQuad(float[] qX, float[] qY, float[] qZ, float[] qU, float[] qV, int[] qCol, float nx, float ny, float nz, boolean isEmissive) {
             ensureCapacity();
             int qi = quadCount++;
             emissive[qi] = isEmissive;
+            float lenSq = nx * nx + ny * ny + nz * nz;
+            if (lenSq < 1e-6f) {
+                normals[qi * 3] = 0.0f;
+                normals[qi * 3 + 1] = 1.0f;
+                normals[qi * 3 + 2] = 0.0f;
+            } else {
+                float invLen = (float) (1.0 / Math.sqrt(lenSq));
+                normals[qi * 3] = nx * invLen;
+                normals[qi * 3 + 1] = ny * invLen;
+                normals[qi * 3 + 2] = nz * invLen;
+            }
             int basePos = qi * 12;
             int baseUv = qi * 8;
             int baseCol = qi * 4;
@@ -285,18 +305,40 @@ public final class PrintedModelChunkedMesh {
         }
 
         public void writeTo(PoseStack.Pose pose, VertexConsumer vc, int worldLight) {
+            Matrix4f mat = pose.pose();
+            Vector3f posTmp = new Vector3f();
+            Vector3f normTmp = new Vector3f();
             for (int i = 0; i < quadCount; i++) {
                 int basePos = i * 12;
                 int baseUv = i * 8;
                 int baseCol = i * 4;
                 int light = emissive[i] ? LightCoordsUtil.FULL_BRIGHT : worldLight;
+                pose.transformNormal(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2], normTmp);
+                if (normTmp.lengthSquared() > 1e-6f) {
+                    normTmp.normalize();
+                } else {
+                    normTmp.set(0.0f, 1.0f, 0.0f);
+                }
                 for (int v = 0; v < 4; v++) {
-                    vc.addVertex(
-                            pose,
+                    mat.transformPosition(
                             xyz[basePos + v * 3],
                             xyz[basePos + v * 3 + 1],
-                            xyz[basePos + v * 3 + 2]
-                    ).setColor(colors[baseCol + v]).setUv(uv[baseUv + v * 2], uv[baseUv + v * 2 + 1]).setLight(light);
+                            xyz[basePos + v * 3 + 2],
+                            posTmp
+                    );
+                    vc.addVertex(
+                            posTmp.x,
+                            posTmp.y,
+                            posTmp.z,
+                            colors[baseCol + v],
+                            uv[baseUv + v * 2],
+                            uv[baseUv + v * 2 + 1],
+                            OverlayTexture.NO_OVERLAY,
+                            light,
+                            normTmp.x,
+                            normTmp.y,
+                            normTmp.z
+                    );
                 }
             }
         }
@@ -320,6 +362,7 @@ public final class PrintedModelChunkedMesh {
             private float vx, vy, vz;
             private int vCol = -1;
             private float vu, vv;
+            private float qNx = 0.0f, qNy = 1.0f, qNz = 0.0f;
 
             @Override
             public void addVertex(
@@ -335,8 +378,11 @@ public final class PrintedModelChunkedMesh {
                 qU[i] = u;
                 qV[i] = v;
                 qCol[i] = color;
+                qNx = nx;
+                qNy = ny;
+                qNz = nz;
                 if (vertexIndex == 4) {
-                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, false);
+                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, qNx, qNy, qNz, false);
                     vertexIndex = 0;
                 }
             }
@@ -392,8 +438,11 @@ public final class PrintedModelChunkedMesh {
                 qU[i] = vu;
                 qV[i] = vv;
                 qCol[i] = vCol;
+                qNx = x;
+                qNy = y;
+                qNz = z;
                 if (vertexIndex == 4) {
-                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, false);
+                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, qNx, qNy, qNz, false);
                     vertexIndex = 0;
                 }
                 return this;

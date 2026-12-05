@@ -58,7 +58,9 @@ public class Printer3DScreen extends AbstractContainerScreen<Printer3DMenu> {
         this.printBtn = this.addRenderableWidget(
                 Button.builder(Component.translatable("gui.tuanzis_mod.printer.print_btn"),
                                 btn -> ClientPlayNetworking.send(new Printer3DActionC2SPacket(
-                                        this.menu.getBlockPos(), Printer3DActionC2SPacket.ACTION_PRINT, this.menu.getSelectedScale())))
+                                        this.menu.getBlockPos(),
+                                        this.menu.isPrinting() ? Printer3DActionC2SPacket.ACTION_CANCEL : Printer3DActionC2SPacket.ACTION_PRINT,
+                                        this.menu.getSelectedScale())))
                         .bounds(x + 130, y + 42, 38, 14)
                         .build()
         );
@@ -69,6 +71,7 @@ public class Printer3DScreen extends AbstractContainerScreen<Printer3DMenu> {
         int size = this.menu.getCanvasSize();
         CanvasType type = this.menu.getCanvasType();
         int selected = this.menu.getSelectedScale();
+        boolean printing = this.menu.isPrinting();
         List<Integer> allowed = CanvasPrintCalculator.getAllowedScales(size, type);
 
         for (int i = 0; i < SCALE_OPTIONS.length; i++) {
@@ -76,12 +79,18 @@ public class Printer3DScreen extends AbstractContainerScreen<Printer3DMenu> {
             Button btn = scaleButtons[i];
             if (btn != null) {
                 boolean valid = allowed.contains(val);
-                btn.active = valid && val != selected;
+                btn.active = !printing && valid && val != selected;
                 btn.setMessage(Component.literal(val == selected ? ("[" + val + "x]") : (val + "x")));
             }
         }
         if (printBtn != null) {
-            printBtn.active = this.menu.getStatusCode() == Printer3DBlockEntity.STATUS_READY;
+            if (printing) {
+                printBtn.setMessage(Component.translatable("gui.tuanzis_mod.printer.cancel_btn"));
+                printBtn.active = true;
+            } else {
+                printBtn.setMessage(Component.translatable("gui.tuanzis_mod.printer.print_btn"));
+                printBtn.active = this.menu.getStatusCode() == Printer3DBlockEntity.STATUS_READY;
+            }
         }
     }
 
@@ -95,6 +104,26 @@ public class Printer3DScreen extends AbstractContainerScreen<Printer3DMenu> {
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 15, y + 21, 18, 18);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 51, y + 21, 18, 18);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 139, y + 21, 18, 18);
+
+        // 进度条底槽 (74, 24) 宽 60 高 12
+        int barX = x + 74;
+        int barY = y + 24;
+        int barW = 60;
+        int barH = 12;
+        graphics.fill(barX, barY, barX + barW, barY + barH, 0xFF8B8B8B);
+        graphics.fill(barX + 1, barY + 1, barX + barW - 1, barY + barH - 1, 0xFF373737);
+        if (this.menu.isPrinting()) {
+            int total = Math.max(1, this.menu.getTargetCost());
+            int consumed = Math.max(0, Math.min(total, this.menu.getConsumedMaterial()));
+            int fillW = (int) Math.round((double) consumed * (barW - 2) / total);
+            int fillColor = this.menu.getStatusCode() == Printer3DBlockEntity.STATUS_WAITING_MATERIAL
+                    ? 0xFFD99B26
+                    : 0xFF3DA63D;
+            if (fillW > 0) {
+                graphics.fill(barX + 1, barY + 1, barX + 1 + fillW, barY + barH - 1, fillColor);
+            }
+        }
+
         EaselScreen.drawPlayerInventorySlots(graphics, x, y, 96);
         updateButtonStates();
     }
@@ -105,11 +134,21 @@ public class Printer3DScreen extends AbstractContainerScreen<Printer3DMenu> {
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, LABEL_COLOR, false);
 
         graphics.text(this.font, "+", 40, 26, LABEL_COLOR, false);
-        graphics.text(this.font, "→", 100, 26, LABEL_COLOR, false);
+        if (this.menu.isPrinting()) {
+            int total = Math.max(1, this.menu.getTargetCost());
+            int consumed = Math.max(0, Math.min(total, this.menu.getConsumedMaterial()));
+            int pct = (int) Math.min(100, Math.round(consumed * 100.0 / total));
+            String pctText = pct + "%";
+            int tx = 74 + (60 - this.font.width(pctText)) / 2;
+            graphics.text(this.font, pctText, tx, 26, 0xFFFFFFFF, true);
+        } else {
+            graphics.text(this.font, "→", 100, 26, LABEL_COLOR, false);
+        }
 
         int status = this.menu.getStatusCode();
         if (status != Printer3DBlockEntity.STATUS_NO_CANVAS) {
-            Component costText = Component.translatable("gui.tuanzis_mod.printer.cost", this.menu.getCost());
+            int displayCost = this.menu.isPrinting() ? this.menu.getTargetCost() : this.menu.getCost();
+            Component costText = Component.translatable("gui.tuanzis_mod.printer.cost", displayCost);
             Component voxelText = Component.translatable("gui.tuanzis_mod.printer.voxels", this.menu.getNonEmptyVoxels(), this.menu.getVoxelLimit());
             graphics.text(this.font, costText, 8, 59, 0xFF1F5A1F, false);
             int voxelX = Math.max(8 + this.font.width(costText) + 6, 168 - this.font.width(voxelText));
@@ -125,9 +164,17 @@ public class Printer3DScreen extends AbstractContainerScreen<Printer3DMenu> {
             case Printer3DBlockEntity.STATUS_NO_MATERIAL -> Component.translatable("gui.tuanzis_mod.printer.status.no_material");
             case Printer3DBlockEntity.STATUS_OUTPUT_FULL -> Component.translatable("gui.tuanzis_mod.printer.status.output_full");
             case Printer3DBlockEntity.STATUS_CORRUPTED -> Component.translatable("gui.tuanzis_mod.printer.status.corrupted");
+            case Printer3DBlockEntity.STATUS_PRINTING -> Component.translatable(
+                    "gui.tuanzis_mod.printer.status.printing", this.menu.getConsumedMaterial(), this.menu.getTargetCost());
+            case Printer3DBlockEntity.STATUS_WAITING_MATERIAL -> Component.translatable(
+                    "gui.tuanzis_mod.printer.status.waiting_material", this.menu.getConsumedMaterial(), this.menu.getTargetCost());
             default -> Component.empty();
         };
-        int statusColor = (status == Printer3DBlockEntity.STATUS_READY) ? 0xFF1F7A1F : 0xFFB02020;
+        int statusColor = switch (status) {
+            case Printer3DBlockEntity.STATUS_READY, Printer3DBlockEntity.STATUS_PRINTING -> 0xFF1F7A1F;
+            case Printer3DBlockEntity.STATUS_WAITING_MATERIAL -> 0xFFB06800;
+            default -> 0xFFB02020;
+        };
         graphics.text(this.font, statusText, 8, 71, statusColor, false);
     }
 }
