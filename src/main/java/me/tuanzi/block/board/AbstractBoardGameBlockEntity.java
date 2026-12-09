@@ -95,6 +95,7 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
 
     private @Nullable UUID firstSeatUuid;
     private @Nullable UUID secondSeatUuid;
+    private @Nullable UUID waitingChallengerUuid;
 
     private int firstAwayTicks = 0;
     private int secondAwayTicks = 0;
@@ -251,6 +252,7 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
             this.challengerWager = ItemStack.EMPTY;
             this.hostWagerContainer.setItem(0, ItemStack.EMPTY);
             this.drawOfferFromUuid = null;
+            this.waitingChallengerUuid = null;
             this.firstAwayTicks = 0;
             this.secondAwayTicks = 0;
 
@@ -264,15 +266,23 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
 
         // 3. 等待态（WAITING）：
         if (phase == BoardGamePhase.WAITING) {
+            clearWaitingChallengerIfInvalid(serverLevel);
             if (hostUuid != null && hostUuid.equals(playerUuid)) {
                 // 房主重新右键棋盘：确保就座并重新打开开局设置界面
                 ensureSeated(serverLevel, player, this.hostIsFirst);
                 openMenuFor(player, BoardGameMenu.MODE_HOST_SETUP);
                 return true;
             }
-            // 第二位玩家（挑战者）空手右键：坐到对面座位并打开确认应战界面
+            if (this.waitingChallengerUuid != null && !this.waitingChallengerUuid.equals(playerUuid)) {
+                player.sendSystemMessage(Component.translatable("message.tuanzis_mod.board_game.match_full")
+                        .withStyle(ChatFormatting.RED));
+                ModLog.debug(player, "【棋盘】拒绝第三人抢占等待期挑战者座位: currentChallenger=" + this.waitingChallengerUuid);
+                return false;
+            }
+            // 第二位玩家（挑战者）空手右键：锁定挑战者身份、坐到对面座位并打开确认应战界面
+            this.waitingChallengerUuid = playerUuid;
             boolean challengerIsFirst = !this.hostIsFirst;
-            sitPlayer(serverLevel, player, challengerIsFirst);
+            ensureSeated(serverLevel, player, challengerIsFirst);
             openMenuFor(player, BoardGameMenu.MODE_CHALLENGER_ACCEPT);
             ModLog.debug(player, "【棋盘】挑战者入座查看应战设置: type=" + getGameType() + ", challenger=" + player.getName().getString());
             return true;
@@ -336,15 +346,23 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
         if (phase != BoardGamePhase.WAITING || !isHost(player) || !(this.level instanceof ServerLevel serverLevel)) {
             return;
         }
-        // 移除旧座位并切换到对面侧
-        removeSeatEntity(serverLevel, this.hostIsFirst ? this.firstSeatUuid : this.secondSeatUuid);
-        if (this.hostIsFirst) {
-            this.firstSeatUuid = null;
-        } else {
-            this.secondSeatUuid = null;
-        }
+        clearWaitingChallengerIfInvalid(serverLevel);
+        ServerPlayer waitingChallenger = this.waitingChallengerUuid != null
+                ? findOnlinePlayer(serverLevel, this.waitingChallengerUuid)
+                : null;
+        // 移除双方旧座位并切换到对面侧
+        removeSeatEntity(serverLevel, this.firstSeatUuid);
+        removeSeatEntity(serverLevel, this.secondSeatUuid);
+        this.firstSeatUuid = null;
+        this.secondSeatUuid = null;
+
         this.hostIsFirst = !this.hostIsFirst;
         sitPlayer(serverLevel, player, this.hostIsFirst);
+        if (waitingChallenger != null && waitingChallenger.isAlive() && waitingChallenger.level() == serverLevel) {
+            sitPlayer(serverLevel, waitingChallenger, !this.hostIsFirst);
+        } else {
+            this.waitingChallengerUuid = null;
+        }
         setChanged();
         syncUpdate();
         ModLog.debug(player, "【棋盘】房主切换执子阵营: hostIsFirst=" + this.hostIsFirst);
@@ -400,6 +418,14 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
         if (phase != BoardGamePhase.WAITING || !(this.level instanceof ServerLevel serverLevel)) {
             return;
         }
+        clearWaitingChallengerIfInvalid(serverLevel);
+        if (this.waitingChallengerUuid != null && !this.waitingChallengerUuid.equals(challenger.getUUID())) {
+            challenger.sendSystemMessage(Component.translatable("message.tuanzis_mod.board_game.match_full")
+                    .withStyle(ChatFormatting.RED));
+            challenger.closeContainer();
+            ModLog.debug(challenger, "【棋盘】拒绝非锁定挑战者直接应战: locked=" + this.waitingChallengerUuid);
+            return;
+        }
         if (hostUuid == null || hostUuid.equals(challenger.getUUID())) {
             challenger.sendSystemMessage(Component.translatable("message.tuanzis_mod.board_game.cannot_play_self")
                     .withStyle(ChatFormatting.RED));
@@ -439,6 +465,7 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
 
         // 先切换为 PLAYING 并锁定双方赌注，再清空临时界面容器
         this.phase = BoardGamePhase.PLAYING;
+        this.waitingChallengerUuid = null;
         this.hostWagerContainer.setItem(0, ItemStack.EMPTY);
         if (challenger.containerMenu instanceof BoardGameMenu bgMenu) {
             bgMenu.clearChallengerWagerWithoutDrop();
@@ -497,6 +524,11 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
             return;
         }
         challenger.closeContainer();
+        if (this.waitingChallengerUuid != null && !this.waitingChallengerUuid.equals(challenger.getUUID())) {
+            ModLog.debug(challenger, "【棋盘】忽略非当前等待挑战者的取消应战请求: locked=" + this.waitingChallengerUuid);
+            return;
+        }
+        this.waitingChallengerUuid = null;
         if (this.level instanceof ServerLevel serverLevel) {
             boolean challengerSide = !this.hostIsFirst;
             UUID seatId = challengerSide ? this.firstSeatUuid : this.secondSeatUuid;
@@ -744,6 +776,13 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
                     hostPlayer.closeContainer();
                 }
                 cancelWaitingInternal(hostPlayer);
+            } else if (this.waitingChallengerUuid != null && this.waitingChallengerUuid.equals(occupantUuid)) {
+                ServerPlayer challenger = findOnlinePlayer(serverLevel, occupantUuid);
+                if (challenger != null && challenger.containerMenu instanceof BoardGameMenu) {
+                    challenger.closeContainer();
+                }
+                this.waitingChallengerUuid = null;
+                ModLog.debug(challenger, "【棋盘】等待期挑战者离座，已解锁挑战者席位");
             }
         } else if (phase == BoardGamePhase.PLAYING) {
             boolean isFirst = occupantUuid != null && occupantUuid.equals(firstPlayerUuid);
@@ -785,6 +824,7 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
         }
         this.firstSeatUuid = null;
         this.secondSeatUuid = null;
+        this.waitingChallengerUuid = null;
         this.phase = BoardGamePhase.IDLE;
         this.result = BoardGameResult.NONE;
         ModLog.debug("【棋盘】棋盘移除：已退还赌注并清理所有座位实体");
@@ -813,6 +853,7 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
         this.hostWagerContainer.setItem(0, ItemStack.EMPTY);
         this.firstSeatUuid = null;
         this.secondSeatUuid = null;
+        this.waitingChallengerUuid = null;
         this.firstAwayTicks = 0;
         this.secondAwayTicks = 0;
         this.drawOfferFromUuid = null;
@@ -825,6 +866,29 @@ public abstract class AbstractBoardGameBlockEntity extends BlockEntity implement
     }
 
     // ==================== 座位计算与实体管理 ====================
+
+    public @Nullable UUID getWaitingChallengerUuid() {
+        return waitingChallengerUuid;
+    }
+
+    private void clearWaitingChallengerIfInvalid(ServerLevel serverLevel) {
+        if (this.waitingChallengerUuid == null) {
+            return;
+        }
+        ServerPlayer existing = findOnlinePlayer(serverLevel, this.waitingChallengerUuid);
+        boolean challengerIsFirst = !this.hostIsFirst;
+        if (existing == null || !existing.isAlive() || existing.level() != serverLevel
+                || !isPlayerSeatedOnSide(serverLevel, existing, challengerIsFirst)) {
+            UUID staleSeat = challengerIsFirst ? this.firstSeatUuid : this.secondSeatUuid;
+            removeSeatEntity(serverLevel, staleSeat);
+            if (challengerIsFirst) {
+                this.firstSeatUuid = null;
+            } else {
+                this.secondSeatUuid = null;
+            }
+            this.waitingChallengerUuid = null;
+        }
+    }
 
     private void ensureSeated(ServerLevel serverLevel, ServerPlayer player, boolean isFirstSide) {
         if (!isPlayerSeatedOnSide(serverLevel, player, isFirstSide)) {

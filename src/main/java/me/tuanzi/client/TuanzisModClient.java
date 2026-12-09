@@ -632,6 +632,7 @@ public class TuanzisModClient implements ClientModInitializer {
             me.tuanzi.client.canvas.ClientCanvasState.clear();
             me.tuanzi.client.canvas.ClientCanvasDataCache.clearAll();
             me.tuanzi.client.casino.CasinoStatsClientCache.clear();
+            me.tuanzi.client.ClientGhostManager.clearGhosts();
         });
         me.tuanzi.world.inventory.scavenger.ScavengerClientBridge.registerClientProvider(
                 new me.tuanzi.world.inventory.scavenger.ScavengerClientBridge.ClientStateProvider() {
@@ -1152,5 +1153,7 @@ public class TuanzisModClient implements ClientModInitializer {
         // 初始化并入的 MineVegas Casino 客户端模块（界面、方块实体渲染器、赌场音效）
         new fr.minevegas.casino.fabric.MineVegasFabricClient().onInitializeClient();
         me.tuanzi.util.ModLog.debug("MineVegas Casino client module initialized.");
+
+        me.tuanzi.client.perf.ClientPerfBenchmark.registerCommands();
     }
 }

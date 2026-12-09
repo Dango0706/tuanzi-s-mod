@@ -17,14 +17,21 @@ public class PlayerGachaState {
     // 定轨数据存储 (poolId -> FateAnchor)
     private java.util.Map<String, FateAnchor> fateAnchors = new java.util.HashMap<>();
 
-    // 内存脏标记，transient 避免序列化入 JSON
+    // 内存脏标记与修订号，transient 避免序列化入 JSON
     private transient boolean isDirty = false;
+    private transient long dirtyRevision = 0L;
+    private transient long savedRevision = 0L;
 
     public PlayerGachaState(UUID uuid) {
         this.uuid = uuid;
     }
 
-    public java.util.Map<String, FateAnchor> getFateAnchors() {
+    private void markDirtyLocked() {
+        this.isDirty = true;
+        this.dirtyRevision++;
+    }
+
+    public synchronized java.util.Map<String, FateAnchor> getFateAnchors() {
         if (this.fateAnchors == null) {
             this.fateAnchors = new java.util.HashMap<>();
         }
@@ -35,7 +42,7 @@ public class PlayerGachaState {
         return poolId + "_" + rarity.toLowerCase();
     }
 
-    public FateAnchor getFateAnchor(String poolId, String rarity) {
+    public synchronized FateAnchor getFateAnchor(String poolId, String rarity) {
         return getFateAnchors().get(getFateKey(poolId, rarity));
     }
 
@@ -44,20 +51,23 @@ public class PlayerGachaState {
     }
 
     public void setFateAnchor(String poolId, String rarity, String targetItemId, boolean alwaysTrack) {
-        java.util.Map<String, FateAnchor> anchors = getFateAnchors();
-        String key = getFateKey(poolId, rarity);
-        if (targetItemId == null) {
-            anchors.remove(key);
-            me.tuanzi.util.ModLog.debug("清除定轨目标: player=" + uuid + ", key=" + key);
-        } else {
-            boolean effectiveAlwaysTrack = alwaysTrack && GachaLogic.supportsAlwaysTrack(rarity);
-            FateAnchor anchor = anchors.computeIfAbsent(key, k -> new FateAnchor());
-            anchor.setTargetItemId(targetItemId);
-            anchor.setFateValue(0);
-            anchor.setAlwaysTrack(effectiveAlwaysTrack);
-            me.tuanzi.util.ModLog.debug("设置定轨目标: player=" + uuid + ", key=" + key + ", target=" + targetItemId + ", alwaysTrack=" + effectiveAlwaysTrack);
+        synchronized (this) {
+            java.util.Map<String, FateAnchor> anchors = getFateAnchors();
+            String key = getFateKey(poolId, rarity);
+            if (targetItemId == null) {
+                anchors.remove(key);
+                me.tuanzi.util.ModLog.debug("清除定轨目标: player=" + uuid + ", key=" + key);
+            } else {
+                boolean effectiveAlwaysTrack = alwaysTrack && GachaLogic.supportsAlwaysTrack(rarity);
+                FateAnchor anchor = anchors.computeIfAbsent(key, k -> new FateAnchor());
+                anchor.setTargetItemId(targetItemId);
+                anchor.setFateValue(0);
+                anchor.setAlwaysTrack(effectiveAlwaysTrack);
+                me.tuanzi.util.ModLog.debug("设置定轨目标: player=" + uuid + ", key=" + key + ", target=" + targetItemId + ", alwaysTrack=" + effectiveAlwaysTrack);
+            }
+            markDirtyLocked();
         }
-        this.isDirty = true;
+        // 在释放 state 锁之后再执行磁盘写盘，防止锁顺序反转
         PlayerGachaManager.saveStateSafe(this);
     }
 
@@ -65,57 +75,75 @@ public class PlayerGachaState {
         return uuid;
     }
 
-    public int getNormalLegendaryCounter() {
+    public synchronized int getNormalLegendaryCounter() {
         return normalLegendaryCounter;
     }
 
-    public void setNormalLegendaryCounter(int normalLegendaryCounter) {
+    public synchronized void setNormalLegendaryCounter(int normalLegendaryCounter) {
         this.normalLegendaryCounter = normalLegendaryCounter;
-        this.isDirty = true;
+        markDirtyLocked();
     }
 
-    public int getNormalEpicCounter() {
+    public synchronized int getNormalEpicCounter() {
         return normalEpicCounter;
     }
 
-    public void setNormalEpicCounter(int normalEpicCounter) {
+    public synchronized void setNormalEpicCounter(int normalEpicCounter) {
         this.normalEpicCounter = normalEpicCounter;
-        this.isDirty = true;
+        markDirtyLocked();
     }
 
-    public int getSakuraLegendaryCounter() {
+    public synchronized int getSakuraLegendaryCounter() {
         return sakuraLegendaryCounter;
     }
 
-    public void setSakuraLegendaryCounter(int sakuraLegendaryCounter) {
+    public synchronized void setSakuraLegendaryCounter(int sakuraLegendaryCounter) {
         this.sakuraLegendaryCounter = sakuraLegendaryCounter;
-        this.isDirty = true;
+        markDirtyLocked();
     }
 
-    public int getSakuraEpicCounter() {
+    public synchronized int getSakuraEpicCounter() {
         return sakuraEpicCounter;
     }
 
-    public void setSakuraEpicCounter(int sakuraEpicCounter) {
+    public synchronized void setSakuraEpicCounter(int sakuraEpicCounter) {
         this.sakuraEpicCounter = sakuraEpicCounter;
-        this.isDirty = true;
+        markDirtyLocked();
     }
 
-    public List<GachaHistoryEntry> getHistory() {
+    public synchronized List<GachaHistoryEntry> getHistory() {
         return history;
     }
 
     public synchronized void addHistoryEntry(GachaHistoryEntry entry) {
         this.history.add(entry);
-        this.isDirty = true;
+        markDirtyLocked();
     }
 
-    public boolean isDirty() {
+    public synchronized boolean isDirty() {
         return isDirty;
     }
 
-    public void setDirty(boolean dirty) {
-        this.isDirty = dirty;
+    public synchronized void setDirty(boolean dirty) {
+        if (dirty) {
+            markDirtyLocked();
+        } else {
+            this.isDirty = false;
+            this.savedRevision = this.dirtyRevision;
+        }
+    }
+
+    public synchronized long getDirtyRevision() {
+        return dirtyRevision;
+    }
+
+    public synchronized boolean clearDirtyIfRevisionMatches(long expectedRevision) {
+        if (this.dirtyRevision == expectedRevision) {
+            this.savedRevision = expectedRevision;
+            this.isDirty = false;
+            return true;
+        }
+        return false;
     }
 
     public static class FateAnchor {

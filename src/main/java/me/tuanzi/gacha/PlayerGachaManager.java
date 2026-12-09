@@ -21,8 +21,22 @@ public class PlayerGachaManager {
     private static final Path BACKUP_ROOT_DIR = Path.of("config", "tuanzis_mod", "backups", "players");
 
     private static final Map<UUID, PlayerGachaState> cache = new ConcurrentHashMap<>();
+    private static final Map<UUID, Object> fileLocks = new ConcurrentHashMap<>();
     private static final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private static volatile boolean persistenceEnabled = true;
+
+    private record StateSnapshot(UUID uuid, String json, long revision) {
+    }
+
+    private static Object getFileLock(UUID uuid) {
+        return fileLocks.computeIfAbsent(uuid, k -> new Object());
+    }
+
+    private static StateSnapshot captureSnapshot(PlayerGachaState state) {
+        synchronized (state) {
+            return new StateSnapshot(state.getUuid(), gson.toJson(state), state.getDirtyRevision());
+        }
+    }
 
     public static void setPersistenceEnabledForTest(boolean enabled) {
         persistenceEnabled = enabled;
@@ -86,13 +100,80 @@ public class PlayerGachaManager {
         for (PlayerGachaState state : cache.values()) {
             if (state.isDirty()) {
                 // 提交到异步线程池进行原子安全保存，防止任何 IO 卡死游戏主线程
-                CompletableFuture.runAsync(() -> {
-                    if (state.isDirty()) {
-                        saveStateSafe(state);
-                        backupStateSafe(state);
-                        state.setDirty(false);
-                    }
-                });
+                CompletableFuture.runAsync(() -> flushStateAndBackupToDirs(state, PLAYER_DIR, BACKUP_ROOT_DIR));
+            }
+        }
+    }
+
+    static boolean flushStateAndBackupToDirs(PlayerGachaState state, Path playerDir, Path backupRootDir) {
+        if (!state.isDirty()) {
+            return true;
+        }
+        StateSnapshot snapshot = captureSnapshot(state);
+        boolean saved = writeSnapshotToDir(snapshot, playerDir);
+        if (!saved) {
+            ModLog.debug("玩家 " + snapshot.uuid() + " 主存档写盘失败，保留 dirty 标记等待后续重试。");
+            return false;
+        }
+        backupSnapshotToDir(snapshot, backupRootDir);
+        boolean cleared = state.clearDirtyIfRevisionMatches(snapshot.revision());
+        if (!cleared) {
+            ModLog.debug("玩家 " + snapshot.uuid() + " 写盘期间产生新抽卡修改，已保留 dirty 标记等待下轮刷盘。");
+        }
+        return true;
+    }
+
+    static boolean writeSnapshotToDir(StateSnapshot snapshot, Path playerDir) {
+        if (!persistenceEnabled) {
+            return true;
+        }
+        Path targetPath = playerDir.resolve(snapshot.uuid().toString() + ".json");
+        Path tempPath = playerDir.resolve(snapshot.uuid().toString() + ".json.tmp");
+
+        synchronized (getFileLock(snapshot.uuid())) {
+            try {
+                if (!Files.exists(playerDir)) {
+                    Files.createDirectories(playerDir);
+                }
+                Files.writeString(tempPath, snapshot.json());
+                Files.move(tempPath, targetPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                return true;
+            } catch (IOException e) {
+                ModLog.debug("安全原子保存玩家 " + snapshot.uuid() + " 数据失败: " + e.getMessage());
+                try {
+                    Files.deleteIfExists(tempPath);
+                } catch (IOException ignored) {
+                }
+                return false;
+            }
+        }
+    }
+
+    static boolean backupSnapshotToDir(StateSnapshot snapshot, Path backupRootDir) {
+        if (!persistenceEnabled) {
+            return true;
+        }
+        Path playerBackupDir = backupRootDir.resolve(snapshot.uuid().toString());
+        synchronized (getFileLock(snapshot.uuid())) {
+            try {
+                if (!Files.exists(playerBackupDir)) {
+                    Files.createDirectories(playerBackupDir);
+                }
+
+                DateTimeFormatter dft = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
+                String timestamp = LocalDateTime.now().format(dft);
+                Path backupPath = playerBackupDir.resolve(snapshot.uuid().toString() + "_" + timestamp + ".json");
+                Path tempBackupPath = playerBackupDir.resolve(snapshot.uuid().toString() + "_" + timestamp + ".json.tmp");
+
+                Files.writeString(tempBackupPath, snapshot.json());
+                Files.move(tempBackupPath, backupPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+
+                // 滚动清理
+                cleanOldBackups(playerBackupDir);
+                return true;
+            } catch (IOException e) {
+                ModLog.debug("备份玩家 " + snapshot.uuid() + " 数据失败: " + e.getMessage());
+                return false;
             }
         }
     }
@@ -100,28 +181,11 @@ public class PlayerGachaManager {
     // ──────────────────────────────────────────────
     // 💾 安全原子保存机制
     // ──────────────────────────────────────────────
-    public static synchronized void saveStateSafe(PlayerGachaState state) {
+    public static boolean saveStateSafe(PlayerGachaState state) {
         if (!persistenceEnabled) {
-            return;
+            return true;
         }
-        Path targetPath = PLAYER_DIR.resolve(state.getUuid().toString() + ".json");
-        Path tempPath = PLAYER_DIR.resolve(state.getUuid().toString() + ".json.tmp");
-
-        try {
-            if (!Files.exists(PLAYER_DIR)) {
-                Files.createDirectories(PLAYER_DIR);
-            }
-
-            String jsonString = gson.toJson(state);
-            Files.writeString(tempPath, jsonString);
-            Files.move(tempPath, targetPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            ModLog.debug("安全原子保存玩家 " + state.getUuid() + " 数据失败: " + e.getMessage());
-            try {
-                Files.deleteIfExists(tempPath);
-            } catch (IOException ignored) {
-            }
-        }
+        return writeSnapshotToDir(captureSnapshot(state), PLAYER_DIR);
     }
 
     // ──────────────────────────────────────────────
@@ -131,11 +195,12 @@ public class PlayerGachaManager {
         PlayerGachaState state = cache.remove(uuid);
         if (state != null) {
             if (state.isDirty()) {
-                saveStateSafe(state);
-                backupStateSafe(state);
-                state.setDirty(false);
+                flushStateAndBackupToDirs(state, PLAYER_DIR, BACKUP_ROOT_DIR);
             }
             ModLog.debug("玩家下线，安全刷盘保底数据并移出内存: " + uuid);
+        }
+        if (uuid != null) {
+            fileLocks.remove(uuid);
         }
     }
 
@@ -143,26 +208,7 @@ public class PlayerGachaManager {
     // ⏱️ 个人保底数据滚动备份 (最近 10 份)
     // ──────────────────────────────────────────────
     public static void backupStateSafe(PlayerGachaState state) {
-        Path playerBackupDir = BACKUP_ROOT_DIR.resolve(state.getUuid().toString());
-        try {
-            if (!Files.exists(playerBackupDir)) {
-                Files.createDirectories(playerBackupDir);
-            }
-
-            DateTimeFormatter dft = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
-            String timestamp = LocalDateTime.now().format(dft);
-            Path backupPath = playerBackupDir.resolve(state.getUuid().toString() + "_" + timestamp + ".json");
-            Path tempBackupPath = playerBackupDir.resolve(state.getUuid().toString() + "_" + timestamp + ".json.tmp");
-
-            String jsonString = gson.toJson(state);
-            Files.writeString(tempBackupPath, jsonString);
-            Files.move(tempBackupPath, backupPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-
-            // 滚动清理
-            cleanOldBackups(playerBackupDir);
-        } catch (IOException e) {
-            ModLog.debug("备份玩家 " + state.getUuid() + " 数据失败: " + e.getMessage());
-        }
+        backupSnapshotToDir(captureSnapshot(state), BACKUP_ROOT_DIR);
     }
 
     private static void cleanOldBackups(Path playerBackupDir) {
@@ -195,9 +241,11 @@ public class PlayerGachaManager {
     public static void saveAllCachedStates() {
         ModLog.debug("服务器关闭，开始强制同步保存所有玩家的抽卡定轨状态...");
         for (PlayerGachaState state : cache.values()) {
-            saveStateSafe(state);
-            backupStateSafe(state);
-            state.setDirty(false);
+            StateSnapshot snapshot = captureSnapshot(state);
+            if (writeSnapshotToDir(snapshot, PLAYER_DIR)) {
+                backupSnapshotToDir(snapshot, BACKUP_ROOT_DIR);
+                state.clearDirtyIfRevisionMatches(snapshot.revision());
+            }
         }
         ModLog.debug("玩家抽卡定轨数据强制保存完成。");
     }

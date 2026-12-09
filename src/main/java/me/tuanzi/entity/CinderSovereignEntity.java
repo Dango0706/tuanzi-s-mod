@@ -8,7 +8,6 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.util.GeckoLibUtil;
 import me.tuanzi.init.ModSounds;
 import me.tuanzi.network.CinderHeatSyncPacket;
-import me.tuanzi.util.DamageCalculator;
 import me.tuanzi.util.ModLog;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -71,6 +70,9 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
     public static final int STATE_STUNNED = 5;
     public static final int STATE_SHOCKWAVE = 6;
     public static final int STATE_CRUCIBLE_PILEDRIVER = 7;
+    public static final int SLAM_MAGIC_DELAY_TICKS = 10; // 0.5 秒后触发炽核余爆，避开首次受击无敌帧
+
+    private record DelayedSlamMagicHit(UUID targetUuid, float rawDamage, int ticksRemaining) {}
     // 同步数据与状态定义
     private static final EntityDataAccessor<Integer> SHIELD_BITMASK = SynchedEntityData.defineId(CinderSovereignEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ROD_BITMASK = SynchedEntityData.defineId(CinderSovereignEntity.class, EntityDataSerializers.INT);
@@ -101,6 +103,8 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
     private final Map<UUID, Long> bladeHitCooldowns = new HashMap<>();
     // 玩家日冕过热度映射表 (0 ~ 100)
     private final Map<UUID, Integer> playerHeatMap = new HashMap<>();
+    // 炽核坠碾第二段火焰魔法伤害延迟结算队列
+    private final List<DelayedSlamMagicHit> pendingSlamMagicHits = new ArrayList<>();
     // 旋转与公转物理角度
     private float orbitAngle = 0.0F;
     // 技能冷却与计时器
@@ -685,18 +689,17 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
                     target.stopUsingItem();
                 }
 
-                float piercedDmg = DamageCalculator.calculateDamage(baseDmg * 0.3F, source, target);
+                float piercedDmg = baseDmg * 0.3F;
                 target.hurtServer(level, source, piercedDmg);
                 level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.2F, 0.9F);
-                ModLog.debug(this, target, "【二阶段·切削利刃】破防举盾目标！扣除 60 耐久，破盾 4.0 秒并造成 "
-                        + String.format("%.2f", piercedDmg) + " 点穿透伤！");
+                ModLog.debug(this, target, "【二阶段·切削利刃】破防举盾目标！扣除 60 耐久，破盾 4.0 秒并造成原始穿透伤 "
+                        + String.format("%.2f", piercedDmg) + " 点！");
             } else {
                 // 40% 破甲普通伤害
-                float finalDmg = DamageCalculator.calculateDamage(baseDmg, source, target);
-                target.hurtServer(level, source, finalDmg);
+                target.hurtServer(level, source, baseDmg);
                 level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.5F, 0.8F);
-                ModLog.debug(this, target, "【二阶段·切削利刃】高速回旋利刃切中目标！造成 "
-                        + String.format("%.2f", finalDmg) + " 点伤害！");
+                ModLog.debug(this, target, "【二阶段·切削利刃】高速回旋利刃切中目标！原始伤害 "
+                        + String.format("%.2f", baseDmg) + " 点！");
             }
         }
     }
@@ -761,8 +764,7 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
         DamageSource pulseSrc = this.damageSources().mobAttack(this);
 
         for (LivingEntity e : nearby) {
-            float dmg = DamageCalculator.calculateDamage(8.0F, pulseSrc, e);
-            e.hurtServer(level, pulseSrc, dmg);
+            e.hurtServer(level, pulseSrc, 8.0F);
             e.igniteForSeconds(4.0F);
             Vec3 knockback = e.position().subtract(this.position()).normalize().scale(1.5).add(0, 0.4, 0);
             e.setDeltaMovement(knockback);
@@ -870,8 +872,7 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
             DamageSource src = this.damageSources().mobAttack(this);
 
             for (LivingEntity v : victims) {
-                float dmg = DamageCalculator.calculateDamage(6.0F, src, v);
-                v.hurtServer(level, src, dmg);
+                v.hurtServer(level, src, 6.0F);
                 Vec3 push = v.position().subtract(this.position()).normalize().scale(1.8).add(0, 0.3, 0);
                 v.setDeltaMovement(push);
             }
@@ -1023,10 +1024,9 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
                     victim.stopUsingItem();
                 }
             }
-            float finalDmg = DamageCalculator.calculateDamage(damage, src, victim);
-            victim.hurtServer(level, src, finalDmg);
+            victim.hurtServer(level, src, damage);
             victim.igniteForSeconds(4.0F);
-            ModLog.debug(this, victim, "【聚变死光】贯穿扫射命中目标！造成 " + String.format("%.2f", finalDmg) + " 点真实伤害！");
+            ModLog.debug(this, victim, "【聚变死光】贯穿扫射命中目标！原始伤害 " + String.format("%.2f", damage) + " 点！");
         }
     }
 
@@ -1041,11 +1041,10 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
         for (LivingEntity v : victims) {
             Vec3 toV = v.position().subtract(origin);
             if (toV.length() <= range && toV.normalize().dot(look) >= 0.5) { // 60° 锥形范围
-                float finalDmg = DamageCalculator.calculateDamage(damage, src, v);
-                v.hurtServer(level, src, finalDmg);
+                v.hurtServer(level, src, damage);
                 v.igniteForSeconds(3.0F);
                 v.setDeltaMovement(toV.normalize().scale(1.0).add(0, 0.2, 0));
-                ModLog.debug(this, v, "【散焦热风暴】热风波及目标！造成 " + String.format("%.2f", finalDmg) + " 点火焰击退伤害！");
+                ModLog.debug(this, v, "【散焦热风暴】热风波及目标！原始伤害 " + String.format("%.2f", damage) + " 点火焰击退伤害！");
             }
         }
     }
@@ -1217,8 +1216,7 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
         for (LivingEntity p : players) {
             // 玩家必须起跳躲避！若高度未脱离 1.2 格，受到 14 点火焰伤害并击飞浮空 3 秒
             if (p.getY() <= waveY + 1.2 && p.getDeltaMovement().y <= 0.05) {
-                float dmg = DamageCalculator.calculateDamage(14.0F, flameSrc, p);
-                p.hurtServer(level, flameSrc, dmg);
+                p.hurtServer(level, flameSrc, 14.0F);
                 p.igniteForSeconds(5.0F);
                 p.setDeltaMovement(0, 0.85, 0); // 击飞浮空
                 ModLog.debug(this, p, "【烈焰跳绳扫中】玩家未及时起跳！承受 14 点火焰伤害并被击飞浮空！");
@@ -1419,14 +1417,13 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
                 e -> e != this && e.isAlive());
 
         DamageSource physicalSrc = this.damageSources().mobAttack(this);
-        DamageSource fireMagicSrc = this.damageSources().magic();
 
         for (LivingEntity v : victims) {
             double hDist = Math.sqrt(v.distanceToSqr(this.getX(), v.getY(), this.getZ()));
 
             if (hDist <= 1.5) {
                 // === 重核贯穿中心 (Direct Hit) ===
-                // 24.0 点 (12 颗心：18 物理钝击 + 6 火焰魔法)
+                // 24.0 点 (12 颗心：18 物理钝击 + 6 火焰魔法延迟余爆)
                 // 强行碎盾：无视盾牌防御，打断举盾并施加 6.0 秒盾牌瘫痪
                 boolean wasBlocking = v.isBlocking();
                 if (wasBlocking) {
@@ -1447,10 +1444,8 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
                     }
                 }
 
-                float physDmg = DamageCalculator.calculateDamage(18.0F, physicalSrc, v);
-                float magicDmg = DamageCalculator.calculateDamage(6.0F, fireMagicSrc, v);
-                v.hurtServer(level, physicalSrc, physDmg);
-                v.hurtServer(level, fireMagicSrc, magicDmg);
+                v.hurtServer(level, physicalSrc, 18.0F);
+                queueDelayedSlamMagicHit(v.getUUID(), 6.0F);
                 v.igniteForSeconds(4.0F);
 
                 // 直接击中未举盾玩家造成 1.2 格/tick 极高浮空
@@ -1458,8 +1453,8 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
                     v.setDeltaMovement(v.getDeltaMovement().x, 1.2, v.getDeltaMovement().z);
                 }
 
-                ModLog.debug(this, v, "【炽核坠碾·重核直击】直接贯穿！造成物理伤害 " + String.format("%.2f", physDmg)
-                        + " + 火焰魔法伤害 " + String.format("%.2f", magicDmg)
+                ModLog.debug(this, v, "【炽核坠碾·重核直击】直接贯穿！立即结算物理伤害 18.00，已排期 "
+                        + SLAM_MAGIC_DELAY_TICKS + " ticks 后延迟结算第 2 段火焰魔法伤害 6.00"
                         + (wasBlocking ? "，强行碎盾并瘫痪盾牌 6.0 秒！" : "，未举盾造成 1.2 格/tick 极高浮空！"));
             } else if (hDist <= 3.5) {
                 // === 地脉冲击波 (Shockwave) ===
@@ -1475,12 +1470,10 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
                             SoundEvents.SHIELD_BLOCK.value(), SoundSource.PLAYERS, 1.2F, 0.9F);
                     ModLog.debug(this, v, "【炽核坠碾·地脉冲击波】玩家成功格挡！扣除盾牌 25 点耐久！");
                 } else {
-                    float shockDmg = DamageCalculator.calculateDamage(10.0F, physicalSrc, v);
-                    v.hurtServer(level, physicalSrc, shockDmg);
+                    v.hurtServer(level, physicalSrc, 10.0F);
                     Vec3 push = v.position().subtract(this.position()).horizontal().normalize().scale(1.2).add(0, 0.65, 0);
                     v.setDeltaMovement(push);
-                    ModLog.debug(this, v, "【炽核坠碾·地脉冲击波】未格挡命中！造成 " + String.format("%.2f", shockDmg)
-                            + " 点物理冲击波伤害，击退 4 格并浮空 2 格！");
+                    ModLog.debug(this, v, "【炽核坠碾·地脉冲击波】未格挡命中！原始冲击波伤害 10.00 点，击退 4 格并浮空 2 格！");
                 }
             }
         }
@@ -1768,8 +1761,7 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
                         }
                     }
                 } else {
-                    float extraDmg = DamageCalculator.calculateDamage(35.0F, damageSource, this);
-                    super.hurtServer(level, this.damageSources().generic(), extraDmg);
+                    super.hurtServer(level, this.damageSources().generic(), 35.0F);
                 }
 
                 // 3. 强制延长眩晕 1.5 秒 (30 ticks)，打断硬直并直接切入 STATE_STUNNED
@@ -1814,9 +1806,45 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
         return false;
     }
 
+    public void queueDelayedSlamMagicHit(UUID targetUuid, float rawDamage) {
+        this.pendingSlamMagicHits.add(new DelayedSlamMagicHit(targetUuid, rawDamage, SLAM_MAGIC_DELAY_TICKS));
+    }
+
+    public void tickPendingSlamMagicHits(ServerLevel level) {
+        if (this.pendingSlamMagicHits.isEmpty()) {
+            return;
+        }
+        Iterator<DelayedSlamMagicHit> iterator = this.pendingSlamMagicHits.iterator();
+        List<DelayedSlamMagicHit> updated = new ArrayList<>();
+        while (iterator.hasNext()) {
+            DelayedSlamMagicHit hit = iterator.next();
+            int remaining = hit.ticksRemaining() - 1;
+            if (remaining > 0) {
+                updated.add(new DelayedSlamMagicHit(hit.targetUuid(), hit.rawDamage(), remaining));
+                continue;
+            }
+            Entity ent = level.getEntity(hit.targetUuid());
+            if (ent instanceof LivingEntity victim && victim.isAlive()) {
+                // 若点燃跳伤在等待窗口内刷新了无敌帧，则清零后结算第二段独立魔法伤害
+                if (victim.getInvulnerableTime() > 10) {
+                    victim.setInvulnerableTime(0);
+                }
+                victim.hurtServer(level, this.damageSources().magic(), hit.rawDamage());
+                level.sendParticles(ParticleTypes.FLAME, victim.getX(), victim.getY(0.5), victim.getZ(), 12, 0.3, 0.3, 0.3, 0.08);
+                level.sendParticles(ParticleTypes.LAVA, victim.getX(), victim.getY(0.5), victim.getZ(), 4, 0.2, 0.2, 0.2, 0.05);
+                level.playSound(null, victim.getX(), victim.getY(), victim.getZ(),
+                        SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 0.9F, 1.2F);
+                ModLog.debug(this, victim, "【炽核坠碾·炽核余爆】延迟结算第 2 段火焰魔法伤害: " + String.format("%.2f", hit.rawDamage()));
+            }
+        }
+        this.pendingSlamMagicHits.clear();
+        this.pendingSlamMagicHits.addAll(updated);
+    }
+
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        tickPendingSlamMagicHits(level);
         handleEnvironmentalReactions(level);
     }
 
@@ -1901,6 +1929,7 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
                 }
             }
             playerHeatMap.clear();
+            this.pendingSlamMagicHits.clear();
         }
     }
 

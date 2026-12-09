@@ -1138,6 +1138,7 @@
   "message.tuanzis_mod.printer.err_exceeds_limit": "Non-empty voxel count exceeds server limit!",
   "message.tuanzis_mod.printer.err_no_canvas": "Insert a Canvas first!",
   "message.tuanzis_mod.printer.err_no_material": "Insufficient Print Material!",
+  "message.tuanzis_mod.printer.err_no_permission": "You do not have permission to print this canvas!",
   "message.tuanzis_mod.printer.err_output_full": "Output slot is full!",
   "message.tuanzis_mod.printer.err_unset_type": "Select 2D or 3D type on the Easel first!",
   "message.tuanzis_mod.printer.print_success": "Printed model! Consumed %s Print Material.",

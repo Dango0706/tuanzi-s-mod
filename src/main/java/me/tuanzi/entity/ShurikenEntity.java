@@ -57,13 +57,13 @@ public class ShurikenEntity extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult hitResult) {
         super.onHitEntity(hitResult);
         Entity entity = hitResult.getEntity();
-        if (entity instanceof LivingEntity target && !this.level().isClientSide()) {
+        if (entity instanceof LivingEntity target && this.level() instanceof ServerLevel serverLevel) {
             float baseDamage = 4.0f;
             DamageSource source = this.damageSources().thrown(this, this.getOwner());
-            float finalDamage = me.tuanzi.util.DamageCalculator.calculateDamage(baseDamage, source, target);
 
-            // 造成伤害
-            target.hurt(source, finalDamage);
+            // 造成伤害（统一由 BloodRageDamageMixin 走 DamageCalculator）
+            target.hurtServer(serverLevel, source, baseDamage);
+            me.tuanzi.util.ModLog.debug(this.getOwner(), target, "【手里剑】命中目标，原始伤害: " + String.format("%.2f", baseDamage));
 
             MobEffectInstance currentEffect = target.getEffect(ModStatusEffects.SHURIKEN_STUCK);
             int currentCount = currentEffect != null ? currentEffect.getAmplifier() + 1 : 0;

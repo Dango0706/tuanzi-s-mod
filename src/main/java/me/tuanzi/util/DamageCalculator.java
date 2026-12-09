@@ -30,6 +30,7 @@ import net.minecraft.world.item.component.CustomData;
 public class DamageCalculator {
 
         public static final ThreadLocal<Boolean> IS_SHOCKWAVE_ATTACK = ThreadLocal.withInitial(() -> false);
+        private static final ThreadLocal<Integer> REENTRY_DEPTH = ThreadLocal.withInitial(() -> 0);
 
 /**
      * 计算弩附魔力量时的箭矢基础伤害加成。
@@ -81,6 +82,14 @@ public class DamageCalculator {
             return 0.0f;
         }
 
+        int depth = REENTRY_DEPTH.get();
+        if (depth > 0) {
+            ModLog.debug(source.getEntity(), target, "【伤害计算】检测到派生伤害重入 (depth=" + depth + ")，跳过重复乘数与触发器，直接结算: " + String.format(java.util.Locale.ROOT, "%.2f", amount));
+            return amount;
+        }
+
+        REENTRY_DEPTH.set(depth + 1);
+        try {
         float attackerMultiplier = 1.0f;
         float victimMultiplier = 1.0f;
 
@@ -811,7 +820,7 @@ public class DamageCalculator {
                 // 连锁苦痛 (Chain Pain) 附魔逻辑
                 var chainPainEnch = registry.getOrThrow(ModEnchantments.CHAIN_PAIN);
                 int chainLevel = EnchantmentHelper.getItemEnchantmentLevel(chainPainEnch, mainHand);
-                if (chainLevel > 0) {
+                if (chainLevel > 0 && !(source instanceof me.tuanzi.util.ChainPainDamageSource)) {
                     float finalDamage = amount * attackerMultiplier * victimMultiplier;
                     if (finalDamage >= target.getHealth()) {
                         float overflow = finalDamage - target.getHealth();
@@ -902,7 +911,7 @@ public class DamageCalculator {
                     var resonancePulseEnch = registry.getOrThrow(ModEnchantments.RESONANCE_PULSE);
                     int pulseLevel = EnchantmentHelper.getItemEnchantmentLevel(resonancePulseEnch, mainHand);
 
-                    if (isScullyShard || pulseLevel > 0) {
+                    if ((isScullyShard || pulseLevel > 0) && !(source instanceof me.tuanzi.util.SonicDamageSource)) {
                         boolean hasResonance = target.hasEffect(ModStatusEffects.RESONANCE);
 
                         if (hasResonance) {
@@ -1202,6 +1211,9 @@ public class DamageCalculator {
         me.tuanzi.util.ModLog.debug(source.getEntity(), target, "伤害计算完毕！计算前伤害: " + String.format("%.2f", initialDamage) + "，计算后最终伤害: " + String.format("%.2f", finalDamage));
 
         return finalDamage;
+        } finally {
+            REENTRY_DEPTH.set(depth);
+        }
     }
 
     /**

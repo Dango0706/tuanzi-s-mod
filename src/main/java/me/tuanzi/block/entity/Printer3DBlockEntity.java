@@ -7,6 +7,7 @@ import me.tuanzi.util.ModLog;
 import me.tuanzi.world.canvas.CanvasDataCodec;
 import me.tuanzi.world.canvas.CanvasFileStorage;
 import me.tuanzi.world.canvas.CanvasMetadata;
+import me.tuanzi.world.canvas.CanvasPermissionHelper;
 import me.tuanzi.world.canvas.CanvasPrintCalculator;
 import me.tuanzi.world.canvas.CanvasType;
 import me.tuanzi.world.canvas.CanvasVoxelData;
@@ -387,6 +388,17 @@ public class Printer3DBlockEntity extends BlockEntity implements MenuProvider, W
             }
             if (!canOutputAccept(1)) {
                 player.sendSystemMessage(Component.translatable("message.tuanzis_mod.printer.err_output_full").withStyle(ChatFormatting.RED));
+                return;
+            }
+
+            ItemStack canvas = items.get(SLOT_CANVAS);
+            CanvasMetadata meta = CanvasMetadata.read(canvas);
+            ServerPlayer onlineOwner = (meta.ownerUuid() != null && this.level != null && this.level.getServer() != null)
+                    ? this.level.getServer().getPlayerList().getPlayer(meta.ownerUuid())
+                    : null;
+            if (!CanvasPermissionHelper.canPrintCanvas(meta, player, onlineOwner)) {
+                player.sendSystemMessage(Component.translatable("message.tuanzis_mod.printer.err_no_permission").withStyle(ChatFormatting.RED));
+                ModLog.debug(player, "【3D打印机】拒绝无权限打印画布: uuid=" + meta.uuid() + ", owner=" + meta.ownerUuid());
                 return;
             }
 

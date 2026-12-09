@@ -325,6 +325,20 @@ public final class ModConfig {
         return current.printedModelMaxRenderDistance;
     }
 
+    public static PrintedModelShadowMode getPrintedModelShadowMode() {
+        return current.printedModelShadowMode != null ? current.printedModelShadowMode : PrintedModelShadowMode.LOD;
+    }
+
+    public static int getPrintedModelShadowMaxDistance() {
+        return Math.max(8, current.printedModelShadowMaxDistance);
+    }
+
+    public enum PrintedModelShadowMode {
+        LOD,
+        OFF,
+        FULL
+    }
+
     public enum TraumaHudConflictMode {
         ABOVE_CONFLICT,
         RIGHT_CENTER
@@ -346,5 +360,7 @@ public final class ModConfig {
         public double emissiveVoxelCostMultiplier = 1.0;
         public int printedModelLodDistance = 48;
         public int printedModelMaxRenderDistance = 96;
+        public PrintedModelShadowMode printedModelShadowMode = PrintedModelShadowMode.LOD;
+        public int printedModelShadowMaxDistance = 48;
     }
 }

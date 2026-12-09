@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
+// 统一由 LivingEntity.hurtServer HEAD 入口结算一次 DamageCalculator，调用方应直接传入原始伤害值
 @Mixin(LivingEntity.class)
 public abstract class BloodRageDamageMixin {
 

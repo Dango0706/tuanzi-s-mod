@@ -134,4 +134,28 @@ public final class CanvasPermissionHelper {
         }
         return ModConfig.isAllowPublicCanvas() && meta.permission().isPublic();
     }
+
+    /**
+     * 校验玩家是否有权通过 3D 打印机将指定画布打印为实体模型。
+     * 不受 {@code allowCanvasCopying} 限制，避免禁止复印模型时误伤画布所有者首次打印。
+     */
+    public static boolean canPrintCanvas(CanvasMetadata meta, ServerPlayer player, @Nullable ServerPlayer onlineOwner) {
+        if (meta == null || meta.corrupted()) {
+            ModLog.debug(player, "【3D打印机权限】画布元数据无效或已损坏，拒绝打印");
+            return false;
+        }
+        if (player.canUseGameMasterBlocks() || isOwner(meta.ownerUuid(), player.getUUID()) || meta.ownerUuid() == null) {
+            return true;
+        }
+        if (meta.permission() == CanvasPermission.PRIVATE) {
+            ModLog.debug(player, "【3D打印机权限】私有画布仅所有者或管理员可打印: uuid=" + meta.uuid());
+            return false;
+        }
+        if (meta.permission() == CanvasPermission.TEAM_EDIT) {
+            boolean teamOk = areTeammates(player, meta.ownerUuid(), onlineOwner);
+            ModLog.debug(player, "【3D打印机权限】队友权限检查: teamOk=" + teamOk + ", owner=" + meta.ownerUuid());
+            return teamOk;
+        }
+        return ModConfig.isAllowPublicCanvas() && meta.permission().isPublic();
+    }
 }

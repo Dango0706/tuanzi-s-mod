@@ -152,7 +152,14 @@ public class EaselBlockEntity extends BlockEntity implements MenuProvider, Conta
         String ownerName = !meta.ownerName().isEmpty() ? meta.ownerName() : player.getName().getString();
         CanvasMetadata updated = meta.withTypeAndOwner(targetType, ownerUuid, ownerName);
         if (!updated.hasAssignedUuid()) {
-            updated = updated.withUuid(UUID.randomUUID());
+            if (this.level != null && this.level.getServer() != null) {
+                updated = CanvasSpaceManager.assignCanvasUuidWithQuota(this.level.getServer(), player, updated);
+                if (updated == null) {
+                    return;
+                }
+            } else {
+                updated = updated.withUuid(UUID.randomUUID());
+            }
         }
         CanvasMetadata.write(stack, updated);
         try {
@@ -194,7 +201,21 @@ public class EaselBlockEntity extends BlockEntity implements MenuProvider, Conta
             player.sendSystemMessage(Component.translatable("message.tuanzis_mod.canvas.only_owner_perm").withStyle(ChatFormatting.RED));
             return;
         }
-        UUID uuid = meta.uuid() != null ? meta.uuid() : UUID.randomUUID();
+        UUID uuid = meta.uuid();
+        if (uuid == null) {
+            if (this.level != null && this.level.getServer() != null) {
+                CanvasMetadata assigned = CanvasSpaceManager.assignCanvasUuidWithQuota(this.level.getServer(), player, meta);
+                if (assigned == null) {
+                    return;
+                }
+                meta = assigned;
+                uuid = meta.uuid();
+                CanvasMetadata.write(stack, meta);
+                this.setChanged();
+            } else {
+                uuid = UUID.randomUUID();
+            }
+        }
         CanvasType type = meta.type() == CanvasType.UNSET ? CanvasType.FLAT_2D : meta.type();
         int size = CanvasType.normalizeSize(meta.size(), type);
         CanvasVoxelData fresh = CanvasVoxelData.createEmpty(size, type);

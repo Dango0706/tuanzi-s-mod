@@ -7,6 +7,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -22,4 +23,7 @@ public class PrintedModelRenderState extends BlockEntityRenderState {
     public int roll = 0;
     public boolean useLod = false;
     public boolean skipRender = false;
+    public boolean inShadowPass = false;
+    public boolean skipTranslucent = false;
+    public @Nullable AABB worldBounds;
 }

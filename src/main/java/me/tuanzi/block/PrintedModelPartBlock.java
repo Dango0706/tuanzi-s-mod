@@ -81,6 +81,12 @@ public class PrintedModelPartBlock extends BaseEntityBlock {
             PrintedModelBlockEntity master = partBe.getMasterEntity();
             if (master != null) {
                 BlockState masterState = level.getBlockState(partBe.getMasterPos());
+                if (!(masterState.getBlock() instanceof PrintedModelBlock)) {
+                    masterState = master.getBlockState();
+                }
+                if (!(masterState.getBlock() instanceof PrintedModelBlock)) {
+                    return Shapes.empty();
+                }
                 return master.getCellShape(masterState, partBe.getCellX(), partBe.getCellY(), partBe.getCellZ());
             }
         }

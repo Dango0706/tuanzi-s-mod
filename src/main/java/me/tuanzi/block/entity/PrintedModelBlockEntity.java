@@ -93,9 +93,24 @@ public class PrintedModelBlockEntity extends BlockEntity {
         if (uuid == null) {
             return Shapes.block();
         }
-        int roll = state.hasProperty(PrintedModelBlock.ROLL) ? state.getValue(PrintedModelBlock.ROLL) : 0;
-        String keyHash = metadata.dataHash() + ":" + state.getValue(PrintedModelBlock.FACING).getSerializedName()
-                + ":" + state.getValue(PrintedModelBlock.MOUNT_MODE).getSerializedName()
+        BlockState fallbackState = this.getBlockState();
+        Direction facing = state.hasProperty(PrintedModelBlock.FACING)
+                ? state.getValue(PrintedModelBlock.FACING)
+                : (fallbackState.hasProperty(PrintedModelBlock.FACING)
+                        ? fallbackState.getValue(PrintedModelBlock.FACING)
+                        : Direction.NORTH);
+        PrintedModelMountMode mode = state.hasProperty(PrintedModelBlock.MOUNT_MODE)
+                ? state.getValue(PrintedModelBlock.MOUNT_MODE)
+                : (fallbackState.hasProperty(PrintedModelBlock.MOUNT_MODE)
+                        ? fallbackState.getValue(PrintedModelBlock.MOUNT_MODE)
+                        : PrintedModelMountMode.FLOOR);
+        int roll = state.hasProperty(PrintedModelBlock.ROLL)
+                ? state.getValue(PrintedModelBlock.ROLL)
+                : (fallbackState.hasProperty(PrintedModelBlock.ROLL)
+                        ? fallbackState.getValue(PrintedModelBlock.ROLL)
+                        : 0);
+        String keyHash = metadata.dataHash() + ":" + facing.getSerializedName()
+                + ":" + mode.getSerializedName()
                 + ":" + roll
                 + ":" + metadata.printScale();
         if (!keyHash.equals(cachedShapeHash)) {
@@ -119,9 +134,6 @@ public class PrintedModelBlockEntity extends BlockEntity {
         int canonW = scale;
         int canonH = is2d ? 1 : scale;
         int canonL = scale;
-
-        Direction facing = state.getValue(PrintedModelBlock.FACING);
-        PrintedModelMountMode mode = state.getValue(PrintedModelBlock.MOUNT_MODE);
 
         int[] canonCell = mapWorldCellToCanonical(worldCx, worldCy, worldCz, scale, is2d, facing, mode, roll);
         List<VoxelCollisionMerger.Box16> rawBoxes = VoxelCollisionMerger.computeCellBoxes(

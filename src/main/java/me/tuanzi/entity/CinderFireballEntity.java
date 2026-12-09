@@ -7,7 +7,6 @@ import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.RawAnimation;
 import com.geckolib.util.GeckoLibUtil;
 import me.tuanzi.init.ModEntities;
-import me.tuanzi.util.DamageCalculator;
 import me.tuanzi.util.ModLog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -141,24 +140,23 @@ public class CinderFireballEntity extends Projectile implements GeoEntity {
                         living.stopUsingItem();
                     }
 
-                    // 穿透伤害结算
-                    float piercedDmg = DamageCalculator.calculateDamage(3.0F, source, living);
-                    living.hurtServer(serverLevel, source, piercedDmg);
+                    // 穿透伤害结算（统一由 BloodRageDamageMixin 走 DamageCalculator）
+                    float rawPiercedDmg = 3.0F;
+                    living.hurtServer(serverLevel, source, rawPiercedDmg);
                     living.igniteForSeconds(2.0F);
 
                     serverLevel.playSound(null, living.getX(), living.getY(), living.getZ(),
                             SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 1.0F, 1.2F);
-                    ModLog.debug(owner, living, "【微型日冕火球】命中举盾目标！扣除 18 耐久，施加 0.3s 破防硬直并造成 "
-                            + String.format("%.2f", piercedDmg) + " 点穿透伤害！");
+                    ModLog.debug(owner, living, "【微型日冕火球】命中举盾目标！扣除 18 耐久，施加 0.3s 破防硬直并造成原始穿透伤害 "
+                            + String.format("%.2f", rawPiercedDmg) + " 点！");
                 } else {
-                    // 正常命中：7 点伤害 + 4 秒点燃
+                    // 正常命中：7 点伤害 + 4 秒点燃（统一由 BloodRageDamageMixin 走 DamageCalculator）
                     float baseDmg = 7.0F;
-                    float finalDmg = DamageCalculator.calculateDamage(baseDmg, source, living);
-                    living.hurtServer(serverLevel, source, finalDmg);
+                    living.hurtServer(serverLevel, source, baseDmg);
                     living.igniteForSeconds(4.0F);
 
-                    ModLog.debug(owner, living, "【微型日冕火球】直接命中目标！造成 "
-                            + String.format("%.2f", finalDmg) + " 点伤害，点燃 4 秒！");
+                    ModLog.debug(owner, living, "【微型日冕火球】直接命中目标！基础伤害 "
+                            + String.format("%.2f", baseDmg) + " 点，点燃 4 秒！");
                 }
 
                 // 爆裂粒子

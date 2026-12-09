@@ -46,7 +46,8 @@
       "me.tuanzi.gametest.ElevatorGameTest",
       "me.tuanzi.gametest.CanvasSystemGameTest",
       "me.tuanzi.gametest.BoardGameGameTest",
-      "me.tuanzi.gametest.FishingTreasureLootGameTest"
+      "me.tuanzi.gametest.FishingTreasureLootGameTest",
+      "me.tuanzi.gametest.BugfixBatchGameTest"
     ],
     "modmenu": [
       "me.tuanzi.integration.ModMenuIntegration"

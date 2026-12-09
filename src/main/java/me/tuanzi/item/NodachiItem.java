@@ -3,7 +3,6 @@ package me.tuanzi.item;
 import me.tuanzi.entity.CrescentAuraEntity;
 import me.tuanzi.init.ModEnchantments;
 import me.tuanzi.network.NodachiSyncPacket;
-import me.tuanzi.util.DamageCalculator;
 import me.tuanzi.util.ModLog;
 import me.tuanzi.util.NodachiPlayerTracker;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -210,10 +209,9 @@ public class NodachiItem extends Item {
                 // 击退
                 nearby.knockback(0.45, Mth.sin(player.getYRot() * (float) (Math.PI / 180.0)), -Mth.cos(player.getYRot() * (float) (Math.PI / 180.0)), sweepSource, cleaveDamage);
 
-                // 2层以上顺劈伤害结算（通过 DamageCalculator 计算）
+                // 2层以上顺劈伤害结算（统一由 BloodRageDamageMixin 走 DamageCalculator）
                 if (cleaveDamage > 0.0f) {
-                    float finalDamage = DamageCalculator.calculateDamage(cleaveDamage, sweepSource, nearby);
-                    nearby.hurtServer(serverLevel, sweepSource, finalDamage);
+                    nearby.hurtServer(serverLevel, sweepSource, cleaveDamage);
                     serverLevel.sendParticles(ParticleTypes.DAMAGE_INDICATOR, nearby.getX(), nearby.getY(0.5), nearby.getZ(), 1, 0.1, 0.0, 0.1, 0.2);
                 }
 
@@ -303,22 +301,20 @@ public class NodachiItem extends Item {
                 continue;
             }
 
-            // 伤害计算：必须严格使用 DamageCalculator 结算
-            float finalDamage = DamageCalculator.calculateDamage(rawDamage, source, target);
-            target.hurtServer(serverLevel, source, finalDamage);
+            // 伤害计算：交由 LivingEntity.hurtServer HEAD 的 DamageCalculator 统一结算
+            target.hurtServer(serverLevel, source, rawDamage);
 
             // 强行击退 3 格 (结合标准击退与直接速度向量，确保击退 3 格)
             Vec3 diff = new Vec3(target.getX() - player.getX(), 0, target.getZ() - player.getZ());
             Vec3 knockDir = diff.lengthSqr() > 1e-4 ? diff.normalize() : player.getLookAngle();
-            target.knockback(1.5, -knockDir.x, -knockDir.z, source, finalDamage);
+            target.knockback(1.5, -knockDir.x, -knockDir.z, source, rawDamage);
             target.setDeltaMovement(target.getDeltaMovement().add(knockDir.x * 1.2, 0.2, knockDir.z * 1.2));
 
             serverLevel.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.5), target.getZ(), 5, 0.2, 0.2, 0.2, 0.1);
             hitCount++;
 
             ModLog.debug(player, target, "【野太刀·绝式】360° 大回旋斩命中敌对目标！基础攻击力: " + baseDmg
-                    + "，180% 原始伤害: " + String.format("%.2f", rawDamage) + " 点，DamageCalculator 结算伤害: "
-                    + String.format("%.2f", finalDamage) + " 点，强行击退 3 格！");
+                    + "，180% 原始伤害: " + String.format("%.2f", rawDamage) + " 点，强行击退 3 格！");
         }
 
         // 扣除耐久

@@ -1,7 +1,6 @@
 package me.tuanzi.entity;
 
 import me.tuanzi.init.ModEntities;
-import me.tuanzi.util.DamageCalculator;
 import me.tuanzi.util.ModLog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -103,17 +102,15 @@ public class CrescentAuraEntity extends Entity {
                         : serverLevel.damageSources().generic();
 
                 float rawDamage = Math.max(1.0f, this.baseWeaponDamage * 0.20f);
-                float finalDamage = DamageCalculator.calculateDamage(rawDamage, source, target);
-
-                target.hurtServer(serverLevel, source, finalDamage);
-                target.knockback(0.45, -motion.x, -motion.z, source, finalDamage);
+                target.hurtServer(serverLevel, source, rawDamage);
+                target.knockback(0.45, -motion.x, -motion.z, source, rawDamage);
 
                 serverLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
                         SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.3f);
                 serverLevel.sendParticles(ParticleTypes.ENCHANTED_HIT, target.getX(), target.getY(0.5), target.getZ(), 8, 0.3, 0.3, 0.3, 0.1);
 
-                ModLog.debug(this.owner, target, "【月牙气刃】贯穿命中目标！造成武器 20% 纯物理伤害 (原始: "
-                        + String.format("%.2f", rawDamage) + " 点) -> 结算最终伤害: " + String.format("%.2f", finalDamage) + " 点。");
+                ModLog.debug(this.owner, target, "【月牙气刃】贯穿命中目标！施加武器 20% 原始物理伤害: "
+                        + String.format("%.2f", rawDamage) + " 点。");
             }
 
             // 3. 最大贯穿距离 4 格（飞行速度 20 格/秒 = 1.0 格/tick，4 ticks 即达到 4 格）

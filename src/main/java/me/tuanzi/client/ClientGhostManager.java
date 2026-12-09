@@ -1,7 +1,11 @@
 package me.tuanzi.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import me.tuanzi.client.renderer.GhostSubmitNodeCollector;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import me.tuanzi.client.compat.RenderModCompat;
+import me.tuanzi.client.renderer.PrintedModelBlockEntityRenderer;
+import me.tuanzi.client.renderer.blueprint.GhostChunkedMesh;
 import me.tuanzi.util.LitematicaParser;
 import me.tuanzi.util.ModLog;
 import net.fabricmc.api.EnvType;
@@ -10,10 +14,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.BlockModelRenderState;
-import net.minecraft.client.renderer.block.model.BlockDisplayContext;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -24,20 +26,20 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Environment(EnvType.CLIENT)
 public class ClientGhostManager {
 
-    private static final List<GhostBlock> parsedGhostBlocks = new ArrayList<>();
-    private static final Map<BlockState, BlockModelRenderState> cachedModelStates = new HashMap<>();
-    private static final BlockDisplayContext DISPLAY_CONTEXT = BlockDisplayContext.create();
+    private static final double STRUCTURE_OUTLINE_MAX_DISTANCE = 160.0;
+
+    private static @Nullable GhostChunkedMesh chunkedMesh = null;
     private static CompoundTag activeBlueprintTag = null;
     private static BlockPos basePos = null;
     private static BlockPos offset = BlockPos.ZERO;
@@ -72,14 +74,24 @@ public class ClientGhostManager {
     }
 
     public static void setSmartAssistance(boolean enabled) {
-        smartAssistance = enabled;
+        if (smartAssistance != enabled) {
+            smartAssistance = enabled;
+            if (chunkedMesh != null) {
+                chunkedMesh.markAllDirty();
+            }
+        }
         ModLog.debug("[ClientGhostManager] 智能建造纠错辅助: " + smartAssistance);
     }
 
     public static void setLayerSlicing(int layer, boolean singleLayer) {
         int maxAllowed = Math.max(0, structureHeight - 1);
-        maxLayer = Math.clamp(layer, 0, maxAllowed);
+        int clamped = Math.clamp(layer, 0, maxAllowed);
+        boolean changed = maxLayer != clamped || singleLayerMode != singleLayer;
+        maxLayer = clamped;
         singleLayerMode = singleLayer;
+        if (changed && chunkedMesh != null) {
+            chunkedMesh.markAllDirty();
+        }
         ModLog.debug("[ClientGhostManager] 切层更新: maxLayer=" + maxLayer + "/" + maxAllowed + ", singleLayerMode=" + singleLayerMode);
     }
 
@@ -124,20 +136,39 @@ public class ClientGhostManager {
     }
 
     public static boolean hasActiveGhost() {
-        return basePos != null && !parsedGhostBlocks.isEmpty();
+        return basePos != null && chunkedMesh != null && !chunkedMesh.isEmpty();
     }
 
     public static boolean isBoundToHeldItem() {
         return boundToHeldItem;
     }
 
+    public static void onWorldBlockChanged(BlockPos worldPos) {
+        if (basePos == null || chunkedMesh == null || worldPos == null) {
+            return;
+        }
+        int rootX = basePos.getX() + offset.getX();
+        int rootY = basePos.getY() + offset.getY();
+        int rootZ = basePos.getZ() + offset.getZ();
+        chunkedMesh.markWorldBlockDirty(worldPos.getX(), worldPos.getY(), worldPos.getZ(), rootX, rootY, rootZ);
+    }
+
+    public static void onWorldChunkLoaded(int chunkMinX, int chunkMinZ) {
+        if (basePos == null || chunkedMesh == null) {
+            return;
+        }
+        int rootX = basePos.getX() + offset.getX();
+        int rootY = basePos.getY() + offset.getY();
+        int rootZ = basePos.getZ() + offset.getZ();
+        chunkedMesh.markWorldChunkDirty(chunkMinX, chunkMinZ, rootX, rootY, rootZ);
+    }
+
     public static void clearGhosts() {
-        if (basePos != null || !parsedGhostBlocks.isEmpty()) {
+        if (basePos != null || chunkedMesh != null) {
             ModLog.debug("[ClientGhostManager] 已清除世界蓝图虚影");
         }
         loggedOnce = false;
-        parsedGhostBlocks.clear();
-        cachedModelStates.clear();
+        chunkedMesh = null;
         activeBlueprintTag = null;
         basePos = null;
         offset = BlockPos.ZERO;
@@ -174,19 +205,24 @@ public class ClientGhostManager {
         rebuildGhostBlocks();
         maxLayer = Math.max(0, structureHeight - 1);
         singleLayerMode = false;
+        int blockCount = chunkedMesh != null ? chunkedMesh.getTotalBlockCount() : 0;
         ModLog.debug("[ClientGhostManager] 激活蓝图虚影: basePos=" + basePos + ", offset=" + offset
-                + ", rot=" + rotationIdx + ", mir=" + mirrored + ", blocks=" + parsedGhostBlocks.size()
+                + ", rot=" + rotationIdx + ", mir=" + mirrored + ", blocks=" + blockCount
                 + ", size=" + structureWidth + "x" + structureHeight + "x" + structureLength
                 + ", boundToHeldItem=" + boundToHeldItem);
     }
 
     public static void updateTransform(BlockPos newOffset, int newRot, boolean newMir) {
-        offset = newOffset != null ? newOffset : BlockPos.ZERO;
+        BlockPos normalizedOff = newOffset != null ? newOffset : BlockPos.ZERO;
+        boolean offsetChanged = !normalizedOff.equals(offset);
+        offset = normalizedOff;
         int normalizedRot = (newRot % 4 + 4) % 4;
         if (rotationIdx != normalizedRot || mirrored != newMir) {
             rotationIdx = normalizedRot;
             mirrored = newMir;
             rebuildGhostBlocks();
+        } else if (offsetChanged && chunkedMesh != null) {
+            chunkedMesh.markAllDirty();
         }
         if (structureHeight > 0) {
             maxLayer = Math.clamp(maxLayer, 0, structureHeight - 1);
@@ -195,9 +231,31 @@ public class ClientGhostManager {
                 + ", mir=" + mirrored + ", size=" + structureWidth + "x" + structureHeight + "x" + structureLength);
     }
 
+    private static int transformX(int x, int z, int width, int length, Rotation rot, boolean mir) {
+        int rx = switch (rot) {
+            case CLOCKWISE_90 -> length - 1 - z;
+            case CLOCKWISE_180 -> width - 1 - x;
+            case COUNTERCLOCKWISE_90 -> z;
+            default -> x;
+        };
+        if (mir) {
+            int wRot = (rot == Rotation.CLOCKWISE_90 || rot == Rotation.COUNTERCLOCKWISE_90) ? length : width;
+            rx = wRot - 1 - rx;
+        }
+        return rx;
+    }
+
+    private static int transformZ(int x, int z, int width, int length, Rotation rot) {
+        return switch (rot) {
+            case CLOCKWISE_90 -> x;
+            case CLOCKWISE_180 -> length - 1 - z;
+            case COUNTERCLOCKWISE_90 -> width - 1 - x;
+            default -> z;
+        };
+    }
+
     private static void rebuildGhostBlocks() {
-        parsedGhostBlocks.clear();
-        cachedModelStates.clear();
+        chunkedMesh = null;
         if (activeBlueprintTag == null) return;
 
         int width = activeBlueprintTag.getIntOr("Width", 0);
@@ -220,12 +278,12 @@ public class ClientGhostManager {
         }
         structureHeight = height;
 
-        // 反序列化方块调色板（兼容 StringTag 默认状态、{id, properties} 与 {Name, Properties}）
         BlockState[] blockStates = new BlockState[palette.size()];
         for (int i = 0; i < palette.size(); i++) {
             blockStates[i] = LitematicaParser.parseBlockStateFromTag(palette.get(i));
         }
 
+        List<GhostChunkedMesh.GhostCell> cells = new ArrayList<>();
         for (int y = 0; y < height; y++) {
             for (int z = 0; z < length; z++) {
                 for (int x = 0; x < width; x++) {
@@ -238,34 +296,33 @@ public class ClientGhostManager {
                     BlockState state = blockStates[paletteIdx];
                     if (state.isAir() || state.is(Blocks.BARRIER)) continue;
 
-                    // 计算旋转
-                    int rx = x;
-                    int rz = z;
-                    int wRot = width;
-
-                    if (rot == Rotation.CLOCKWISE_90) {
-                        rx = length - 1 - z;
-                        rz = x;
-                        wRot = length;
-                    } else if (rot == Rotation.CLOCKWISE_180) {
-                        rx = width - 1 - x;
-                        rz = length - 1 - z;
-                    } else if (rot == Rotation.COUNTERCLOCKWISE_90) {
-                        rx = z;
-                        rz = width - 1 - x;
-                        wRot = length;
-                    }
-
-                    // 计算镜像
-                    if (mirrored) {
-                        rx = wRot - 1 - rx;
-                    }
-
+                    int rx = transformX(x, z, width, length, rot, mirrored);
+                    int rz = transformZ(x, z, width, length, rot);
                     BlockState transformedState = state.rotate(rot).mirror(mir);
-                    parsedGhostBlocks.add(new GhostBlock(rx, y, rz, transformedState));
+                    cells.add(new GhostChunkedMesh.GhostCell(rx, y, rz, transformedState));
                 }
             }
         }
+
+        // 同步转换 BlockEntities（提供 ColorBlock/ColorSlab/ColorStairs 染色信息）
+        ListTag blockEntitiesNbt = activeBlueprintTag.getListOrEmpty("BlockEntities");
+        Long2ObjectMap<CompoundTag> teNbtMap = new Long2ObjectOpenHashMap<>(blockEntitiesNbt.size());
+        for (int i = 0; i < blockEntitiesNbt.size(); i++) {
+            CompoundTag entry = blockEntitiesNbt.getCompound(i).orElse(null);
+            if (entry == null) continue;
+            int[] posArr = entry.getIntArray("pos").orElse(new int[0]);
+            if (posArr.length < 3) continue;
+            int x = posArr[0];
+            int y = posArr[1];
+            int z = posArr[2];
+            if (x < 0 || x >= width || y < 0 || y >= height || z < 0 || z >= length) continue;
+            int rx = transformX(x, z, width, length, rot, mirrored);
+            int rz = transformZ(x, z, width, length, rot);
+            CompoundTag nbt = entry.getCompound("nbt").orElse(new CompoundTag());
+            teNbtMap.put(GhostChunkedMesh.packLocalPos(rx, y, rz), nbt.copy());
+        }
+
+        chunkedMesh = new GhostChunkedMesh(structureWidth, structureHeight, structureLength, cells, teNbtMap);
     }
 
     public static void tick(Minecraft mc) {
@@ -285,6 +342,11 @@ public class ClientGhostManager {
 
         // 如果玩家当前手持结构蓝图，自动同步其放置/清除与姿态变化
         if (!targetStack.isEmpty()) {
+            // 物品组件完全未变化且当前已成功绑定，直接短路，避免每 tick 复制 NBT
+            if (boundToHeldItem && basePos != null && activeBlueprintTag != null
+                    && ItemStack.isSameItemSameComponents(targetStack, lastCheckedStack)) {
+                return;
+            }
             CustomData customData = targetStack.get(DataComponents.CUSTOM_DATA);
             if (customData != null) {
                 CompoundTag tag = customData.copyTag();
@@ -305,6 +367,8 @@ public class ClientGhostManager {
                 } else if (boundToHeldItem && hasActiveGhost()) {
                     // 手持蓝图执行了右键二次点击或 Shift+右键清除虚影
                     clearGhosts();
+                } else {
+                    lastCheckedStack = targetStack.copy();
                 }
             } else if (boundToHeldItem && hasActiveGhost()) {
                 clearGhosts();
@@ -313,7 +377,10 @@ public class ClientGhostManager {
     }
 
     public static void renderWorldGhosts(LevelRenderContext context) {
-        if (isHidden || basePos == null || parsedGhostBlocks.isEmpty()) {
+        if (isHidden || basePos == null || chunkedMesh == null || chunkedMesh.isEmpty()) {
+            return;
+        }
+        if (RenderModCompat.isRenderingShadowPass()) {
             return;
         }
 
@@ -321,29 +388,39 @@ public class ClientGhostManager {
         ClientLevel level = mc.level;
         if (level == null) return;
 
-        Vec3 camPos = (context.levelState() != null && context.levelState().cameraRenderState != null && context.levelState().cameraRenderState.pos != null)
-                ? context.levelState().cameraRenderState.pos
+        var cameraState = (context.levelState() != null) ? context.levelState().cameraRenderState : null;
+        Vec3 camPos = (cameraState != null && cameraState.pos != null)
+                ? cameraState.pos
                 : mc.gameRenderer.mainCamera().position();
+        Frustum frustum = cameraState != null ? cameraState.cullFrustum : null;
         SubmitNodeCollector collector = context.submitNodeCollector();
         PoseStack poseStack = context.poseStack() != null ? context.poseStack() : new PoseStack();
+
         if (!loggedOnce) {
-            ModLog.debug("[ClientGhostManager] renderWorldGhosts 运行中: basePos=" + basePos + ", blocks=" + parsedGhostBlocks.size());
+            ModLog.debug("[ClientGhostManager] renderWorldGhosts 运行中: basePos=" + basePos
+                    + ", blocks=" + chunkedMesh.getTotalBlockCount());
             loggedOnce = true;
         }
 
-        // 1. 结构三维边界框线 (青色线框)
         int rootX = basePos.getX() + offset.getX();
         int rootY = basePos.getY() + offset.getY();
         int rootZ = basePos.getZ() + offset.getZ();
 
-        double distSqToCam = (rootX + structureWidth / 2.0 - camPos.x) * (rootX + structureWidth / 2.0 - camPos.x)
-                + (rootY + structureHeight / 2.0 - camPos.y) * (rootY + structureHeight / 2.0 - camPos.y)
-                + (rootZ + structureLength / 2.0 - camPos.z) * (rootZ + structureLength / 2.0 - camPos.z);
-
-        if (distSqToCam > 160.0 * 160.0) {
-            return; // 视距过远剔除
+        AABB structBounds = new AABB(
+                rootX, rootY, rootZ,
+                rootX + Math.max(1, structureWidth),
+                rootY + Math.max(1, structureHeight),
+                rootZ + Math.max(1, structureLength)
+        );
+        if (PrintedModelBlockEntityRenderer.computeDistanceToBoundsSqr(camPos, structBounds)
+                > STRUCTURE_OUTLINE_MAX_DISTANCE * STRUCTURE_OUTLINE_MAX_DISTANCE) {
+            return;
+        }
+        if (frustum != null && !frustum.isVisible(structBounds)) {
+            return;
         }
 
+        // 1. 结构三维边界框线 (青色线框)
         poseStack.pushPose();
         poseStack.translate(rootX - camPos.x, rootY - camPos.y, rootZ - camPos.z);
         collector.submitShapeOutline(
@@ -356,77 +433,17 @@ public class ClientGhostManager {
         );
         poseStack.popPose();
 
-        // 2. 收集与绘制方块虚影
-        List<GhostBlock> toRenderBlocks = new ArrayList<>();
-        List<BlockPos> mismatchPositions = new ArrayList<>();
-
-        for (GhostBlock gb : parsedGhostBlocks) {
-            // 切层过滤
-            if (singleLayerMode) {
-                if (gb.relY != maxLayer) continue;
-            } else {
-                if (gb.relY > maxLayer) continue;
-            }
-
-            int worldX = rootX + gb.relX;
-            int worldY = rootY + gb.relY;
-            int worldZ = rootZ + gb.relZ;
-            BlockPos worldPos = new BlockPos(worldX, worldY, worldZ);
-
-            double dSq = worldPos.distToCenterSqr(camPos);
-            if (dSq > 96.0 * 96.0) continue; // 单块视距裁剪
-
-            if (smartAssistance) {
-                BlockState worldState = level.getBlockState(worldPos);
-                if (worldState.equals(gb.state)) {
-                    // 正确方块已放置，隐去虚影
-                    continue;
-                } else if (!worldState.isAir()) {
-                    // 错位放置方块，加入红框告警列表
-                    mismatchPositions.add(worldPos);
-                    continue;
-                }
-            }
-
-            toRenderBlocks.add(gb);
-        }
-
-        // 绘制错位方块的红框提示
-        for (BlockPos mismatchPos : mismatchPositions) {
-            poseStack.pushPose();
-            poseStack.translate(mismatchPos.getX() - camPos.x, mismatchPos.getY() - camPos.y, mismatchPos.getZ() - camPos.z);
-            collector.submitShapeOutline(
-                    poseStack,
-                    Shapes.block(),
-                    RenderTypes.lines(),
-                    0xFFFF3333,
-                    2.5F,
-                    true
-            );
-            poseStack.popPose();
-        }
-
-        // 绘制半透明 0.4 透明度方块虚影（按 BlockState 缓存模型状态，零冗余重烘焙）
-        if (!toRenderBlocks.isEmpty()) {
-            GhostSubmitNodeCollector ghostCollector = new GhostSubmitNodeCollector(collector, 0.4F);
-
-            for (GhostBlock gb : toRenderBlocks) {
-                BlockModelRenderState cachedState = cachedModelStates.computeIfAbsent(gb.state, st -> {
-                    BlockModelRenderState rs = new BlockModelRenderState();
-                    mc.getModelManager().getBlockModelSet().get(st).update(rs, st, DISPLAY_CONTEXT, 42L);
-                    return rs;
-                });
-
-                int worldX = rootX + gb.relX;
-                int worldY = rootY + gb.relY;
-                int worldZ = rootZ + gb.relZ;
-
-                poseStack.pushPose();
-                poseStack.translate(worldX - camPos.x, worldY - camPos.y, worldZ - camPos.z);
-                cachedState.submit(poseStack, ghostCollector, 15728880, OverlayTexture.NO_OVERLAY, 0);
-                poseStack.popPose();
-            }
-        }
+        // 2. 分块虚影与错位红框批量提交
+        chunkedMesh.render(
+                mc,
+                level,
+                camPos,
+                frustum,
+                poseStack,
+                collector,
+                rootX, rootY, rootZ,
+                maxLayer, singleLayerMode, smartAssistance
+        );
     }
 
     public static BlockState parseBlockStateFromTag(net.minecraft.nbt.Tag tag) {

@@ -266,21 +266,13 @@ public final class CanvasSpaceManager {
         MinecraftServer server = easelLevel.getServer();
 
         // 若是首次分配 UUID，先检查单玩家画布数量上限并分配
-        CanvasSlotSavedData slotData = CanvasSlotSavedData.get(server);
-        if (!meta.hasAssignedUuid()) {
-            int created = slotData.getOwnerCount(player.getUUID());
-            if (!player.canUseGameMasterBlocks() && created >= ModConfig.getMaxCanvasesPerPlayer()) {
-                player.sendSystemMessage(Component.translatable("message.tuanzis_mod.canvas.quota_exceeded",
-                        ModConfig.getMaxCanvasesPerPlayer()).withStyle(ChatFormatting.RED));
-                return false;
-            }
-            UUID newUuid = UUID.randomUUID();
-            meta = meta.withUuid(newUuid);
-            if (meta.ownerUuid() == null) {
-                meta = meta.withTypeAndOwner(meta.type(), player.getUUID(), player.getName().getString());
-            }
+        boolean wasUnassigned = !meta.hasAssignedUuid();
+        meta = assignCanvasUuidWithQuota(server, player, meta);
+        if (meta == null) {
+            return false;
+        }
+        if (wasUnassigned) {
             CanvasMetadata.write(canvasStack, meta);
-            slotData.incrementOwnerCount(player.getUUID());
             easel.setChanged();
         }
 
@@ -598,11 +590,13 @@ public final class CanvasSpaceManager {
         }
 
         if (!meta.hasAssignedUuid()) {
-            UUID newUuid = UUID.randomUUID();
-            meta = meta.withUuid(newUuid);
-            if (meta.ownerUuid() == null) {
-                meta = meta.withTypeAndOwner(meta.type(), player.getUUID(), player.getName().getString());
+            CanvasMetadata assigned = assignCanvasUuidWithQuota(server, player, meta);
+            if (assigned == null) {
+                return false;
             }
+            meta = assigned;
+            CanvasMetadata.write(stack, meta);
+            easel.setChanged();
         }
 
         CanvasVoxelData dataToSave = null;
@@ -637,6 +631,40 @@ public final class CanvasSpaceManager {
             player.sendSystemMessage(Component.translatable("message.tuanzis_mod.canvas.save_fail").withStyle(ChatFormatting.RED));
             return false;
         }
+    }
+
+    /**
+     * 统一画布 UUID 首次分配入口：校验并扣减所有者画布数量配额，防止从定型或直接保存路径绕过配额上限。
+     *
+     * @return 已分配 UUID 的元数据；超出上限被拒绝时返回 {@code null}
+     */
+    public static @Nullable CanvasMetadata assignCanvasUuidWithQuota(
+            MinecraftServer server,
+            ServerPlayer player,
+            CanvasMetadata meta
+    ) {
+        if (meta.hasAssignedUuid()) {
+            return meta;
+        }
+        UUID ownerUuid = meta.ownerUuid() != null ? meta.ownerUuid() : player.getUUID();
+        String ownerName = !meta.ownerName().isEmpty() ? meta.ownerName() : player.getName().getString();
+        CanvasSlotSavedData slotData = CanvasSlotSavedData.get(server);
+        int created = slotData.getOwnerCount(ownerUuid);
+        if (!player.canUseGameMasterBlocks() && created >= ModConfig.getMaxCanvasesPerPlayer()) {
+            player.sendSystemMessage(Component.translatable("message.tuanzis_mod.canvas.quota_exceeded",
+                    ModConfig.getMaxCanvasesPerPlayer()).withStyle(ChatFormatting.RED));
+            ModLog.debug(player, "【画布配额】拒绝分配新画布 UUID：owner=" + ownerUuid + ", created=" + created
+                    + ", max=" + ModConfig.getMaxCanvasesPerPlayer());
+            return null;
+        }
+        CanvasMetadata updated = meta.ownerUuid() == null
+                ? meta.withTypeAndOwner(meta.type(), ownerUuid, ownerName)
+                : meta;
+        updated = updated.withUuid(UUID.randomUUID());
+        slotData.incrementOwnerCount(ownerUuid);
+        ModLog.debug(player, "【画布配额】分配新画布 UUID 并计数 +1: uuid=" + updated.uuid()
+                + ", owner=" + ownerUuid + ", count=" + slotData.getOwnerCount(ownerUuid));
+        return updated;
     }
 
     public static boolean canPlaceAt(@Nullable Player player, Level level, BlockPos pos, BlockState state) {

@@ -9,11 +9,11 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -40,7 +40,8 @@ public final class ClientCanvasDataCache {
     );
 
     private static final Set<String> IN_FLIGHT_REQUESTS = ConcurrentHashMap.newKeySet();
-    private static final Map<String, byte[][]> PARTIAL_CHUNKS = new HashMap<>();
+    private static final Set<String> IN_FLIGHT_BUILDS = ConcurrentHashMap.newKeySet();
+    private static final Map<String, byte[][]> PARTIAL_CHUNKS = new ConcurrentHashMap<>();
 
     private ClientCanvasDataCache() {
     }
@@ -52,6 +53,7 @@ public final class ClientCanvasDataCache {
     public static void clearAll() {
         CACHE.clear();
         IN_FLIGHT_REQUESTS.clear();
+        IN_FLIGHT_BUILDS.clear();
         PARTIAL_CHUNKS.clear();
     }
 
@@ -63,6 +65,10 @@ public final class ClientCanvasDataCache {
         return entry != null ? entry.voxelData() : null;
     }
 
+    /**
+     * 获取已构建的模型网格；若体素已到位但尚未生成网格，则派发到后台线程池异步烘焙，
+     * 避免大尺寸模型首次渲染时卡死渲染主线程。
+     */
     public static @Nullable PrintedModelChunkedMesh getOrBuildMesh(Minecraft mc, UUID uuid, String hash) {
         if (uuid == null) {
             return null;
@@ -76,9 +82,21 @@ public final class ClientCanvasDataCache {
         if (entry.mesh() != null) {
             return entry.mesh();
         }
-        PrintedModelChunkedMesh built = PrintedModelChunkedMesh.build(mc, entry.voxelData());
-        CACHE.put(key, new CachedEntry(entry.voxelData(), built));
-        return built;
+        if (IN_FLIGHT_BUILDS.add(key)) {
+            CanvasVoxelData voxelData = entry.voxelData();
+            Util.backgroundExecutor().execute(() -> {
+                try {
+                    PrintedModelChunkedMesh built = PrintedModelChunkedMesh.build(mc, voxelData);
+                    CACHE.computeIfPresent(key, (k, cur) ->
+                            cur.voxelData() == voxelData ? new CachedEntry(voxelData, built) : cur);
+                } catch (Throwable t) {
+                    ModLog.warn("[ClientCanvasDataCache] 异步构建模型网格失败: " + key + " -> " + t.getMessage());
+                } finally {
+                    IN_FLIGHT_BUILDS.remove(key);
+                }
+            });
+        }
+        return null;
     }
 
     public static boolean requestIfMissing(UUID uuid, String hash) {

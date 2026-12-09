@@ -34,8 +34,11 @@ public class Tuanzis_mod implements ModInitializer {
         configWatcher = new me.tuanzi.config.ModConfigWatcher(me.tuanzi.config.ModConfig.getConfigPath(), path -> {
             boolean previousCasinoEnabled = me.tuanzi.config.ModConfig.isCasinoRecipesEnabled();
             me.tuanzi.config.ModConfig.load(path);
-            me.tuanzi.config.OverworldBuildHeightControl.handleHotReload(activeServer, previousCasinoEnabled);
-            me.tuanzi.world.canvas.CanvasSpaceManager.handleConfigHotReload(activeServer);
+            net.minecraft.server.MinecraftServer server = activeServer;
+            me.tuanzi.config.OverworldBuildHeightControl.handleHotReload(server, previousCasinoEnabled);
+            if (server != null) {
+                server.execute(() -> me.tuanzi.world.canvas.CanvasSpaceManager.handleConfigHotReload(server));
+            }
         });
         configWatcher.start();
         // 注册主世界建筑高度热更新同步网络包
@@ -687,6 +690,7 @@ public class Tuanzis_mod implements ModInitializer {
             me.tuanzi.world.teleport.TeleportManager.onPlayerDisconnect(handler.getPlayer().getUUID());
             me.tuanzi.world.elevator.ElevatorManager.onPlayerDisconnect(handler.getPlayer().getUUID());
             me.tuanzi.world.canvas.CanvasSpaceManager.onPlayerDisconnect(handler.getPlayer());
+            me.tuanzi.util.DoubleJumpHandler.onPlayerDisconnect(handler.getPlayer().getUUID());
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             activeServer = server;
@@ -703,6 +707,7 @@ public class Tuanzis_mod implements ModInitializer {
             me.tuanzi.world.elevator.ElevatorManager.clear();
             me.tuanzi.block.entity.BlockBreakerPistonManager.clear();
             me.tuanzi.world.canvas.CanvasSpaceManager.clearServerSessions();
+            me.tuanzi.util.DoubleJumpHandler.clearAll();
             if (activeServer == server) {
                 activeServer = null;
             }
@@ -738,6 +743,7 @@ public class Tuanzis_mod implements ModInitializer {
             me.tuanzi.world.scavenger.loot.search.SearchSessionManager.tickAllSessions(server);
             me.tuanzi.world.elevator.ElevatorManager.tickServer(server);
             me.tuanzi.world.canvas.CanvasDimensionManager.processPendingUnloads(server);
+            me.tuanzi.util.DoubleJumpHandler.tickServer(server);
         });
 
         // 对局进行期间禁止非创造模式玩家破坏棋盘方块（防赖账）

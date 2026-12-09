@@ -2162,6 +2162,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("message.tuanzis_mod.printer.err_no_material", "打印原料数量不足！");
             translationBuilder.add("message.tuanzis_mod.printer.err_output_full", "输出槽已满，请先取出成品！");
             translationBuilder.add("message.tuanzis_mod.printer.err_corrupted", "画布数据损坏，无法打印！");
+            translationBuilder.add("message.tuanzis_mod.printer.err_no_permission", "这是受保护的私有/他人画布，你无权打印！");
             translationBuilder.add("message.tuanzis_mod.copier.copy_success", "复制完成！消耗 %s 个打印原料。");
             translationBuilder.add("message.tuanzis_mod.copier.cancelled", "已取消复印，退还 %s 个打印原料。");
             translationBuilder.add("message.tuanzis_mod.copier.disabled", "服务器配置已禁用复印机！");
@@ -4399,6 +4400,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
             translationBuilder.add("message.tuanzis_mod.printer.err_no_material", "Insufficient Print Material!");
             translationBuilder.add("message.tuanzis_mod.printer.err_output_full", "Output slot is full!");
             translationBuilder.add("message.tuanzis_mod.printer.err_corrupted", "Canvas data is corrupted!");
+            translationBuilder.add("message.tuanzis_mod.printer.err_no_permission", "You do not have permission to print this canvas!");
             translationBuilder.add("message.tuanzis_mod.copier.copy_success", "Copied model! Consumed %s Print Material.");
             translationBuilder.add("message.tuanzis_mod.copier.cancelled", "Copying cancelled; refunded %s Print Material.");
             translationBuilder.add("message.tuanzis_mod.copier.disabled", "Copier is disabled by server configuration!");

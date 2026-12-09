@@ -1139,6 +1139,7 @@
   "message.tuanzis_mod.printer.err_exceeds_limit": "非空体素数量超过配置上限，禁止打印！",
   "message.tuanzis_mod.printer.err_no_canvas": "请先放入画布！",
   "message.tuanzis_mod.printer.err_no_material": "打印原料数量不足！",
+  "message.tuanzis_mod.printer.err_no_permission": "这是受保护的私有/他人画布，你无权打印！",
   "message.tuanzis_mod.printer.err_output_full": "输出槽已满，请先取出成品！",
   "message.tuanzis_mod.printer.err_unset_type": "画布尚未选择 2D 或 3D 类型！",
   "message.tuanzis_mod.printer.print_success": "打印完成！消耗 %s 个打印原料。",

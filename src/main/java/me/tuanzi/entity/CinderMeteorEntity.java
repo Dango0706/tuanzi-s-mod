@@ -7,7 +7,6 @@ import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.RawAnimation;
 import com.geckolib.util.GeckoLibUtil;
 import me.tuanzi.init.ModEntities;
-import me.tuanzi.util.DamageCalculator;
 import me.tuanzi.util.ModLog;
 import me.tuanzi.util.TempBlockManager;
 import net.minecraft.core.BlockPos;
@@ -140,12 +139,11 @@ public class CinderMeteorEntity extends Projectile implements GeoEntity {
                 float dist = (float) this.distanceTo(v);
                 float falloff = Math.max(0.2F, 1.0F - (dist / 4.0F));
                 float rawDmg = 20.0F * falloff;
-                float finalDmg = DamageCalculator.calculateDamage(rawDmg, explosionSource, v);
-                v.hurtServer(serverLevel, explosionSource, finalDmg);
+                v.hurtServer(serverLevel, explosionSource, rawDmg);
                 v.igniteForSeconds(6.0F);
 
                 ModLog.debug(this.getOwner(), v, "【地狱熔岩陨石】爆炸波及目标！距离: " + String.format("%.2f", dist)
-                        + " 格，造成 " + String.format("%.2f", finalDmg) + " 点爆炸伤害！");
+                        + " 格，原始爆炸伤害 " + String.format("%.2f", rawDmg) + " 点！");
             }
 
             // 爆炸视听反馈

@@ -10,33 +10,35 @@ import net.minecraft.resources.Identifier;
 
 import java.lang.reflect.Field;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class GhostRenderRegistry {
-    private static final Map<RenderType, GhostRenderInfo> registry = new WeakHashMap<>();
+    private static final Map<GhostLookupKey, RenderType> lookupCache = new ConcurrentHashMap<>();
+    private static final Map<RenderType, GhostRenderInfo> registry = new ConcurrentHashMap<>();
+    private static final Map<RenderType, Optional<Identifier>> textureCache = new ConcurrentHashMap<>();
 
     public static RenderType getOrCreateGhostType(RenderType original, float alpha) {
         if (original == null) {
             return Sheets.translucentBlockItemSheet();
         }
-        synchronized (registry) {
-            for (Map.Entry<RenderType, GhostRenderInfo> entry : registry.entrySet()) {
-                if (entry.getValue().original == original && Math.abs(entry.getValue().alpha - alpha) < 0.01f) {
-                    return entry.getKey();
-                }
-            }
-
-            RenderType ghostType = convertToTranslucent(original);
-            registry.put(ghostType, new GhostRenderInfo(original, alpha));
-            ModLog.debug("[GhostRenderRegistry] 映射半透明渲染类型: " + original + " -> " + ghostType + " (alpha=" + alpha + ")");
-            return ghostType;
+        int alphaBucket = Math.round(alpha * 100.0f);
+        GhostLookupKey key = new GhostLookupKey(original, alphaBucket);
+        RenderType cached = lookupCache.get(key);
+        if (cached != null) {
+            return cached;
         }
+
+        RenderType ghostType = convertToTranslucent(original);
+        lookupCache.putIfAbsent(key, ghostType);
+        registry.putIfAbsent(ghostType, new GhostRenderInfo(original, alpha));
+        ModLog.debug("[GhostRenderRegistry] 映射半透明渲染类型: " + original + " -> " + ghostType + " (alpha=" + alpha + ")");
+        return ghostType;
     }
 
     public static void registerGhostType(RenderType ghostType, RenderType original, float alpha) {
-        synchronized (registry) {
-            registry.put(ghostType, new GhostRenderInfo(original, alpha));
-        }
+        registry.put(ghostType, new GhostRenderInfo(original, alpha));
+        lookupCache.put(new GhostLookupKey(original, Math.round(alpha * 100.0f)), ghostType);
     }
 
     private static RenderType convertToTranslucent(RenderType original) {
@@ -75,6 +77,10 @@ public class GhostRenderRegistry {
 
     public static Identifier getTextureLocation(RenderType renderType) {
         if (renderType == null) return null;
+        return textureCache.computeIfAbsent(renderType, GhostRenderRegistry::resolveTextureLocationReflective).orElse(null);
+    }
+
+    private static Optional<Identifier> resolveTextureLocationReflective(RenderType renderType) {
         try {
             Field stateField = null;
             for (Field f : RenderType.class.getDeclaredFields()) {
@@ -103,7 +109,7 @@ public class GhostRenderRegistry {
                                 for (Field bf : binding.getClass().getDeclaredFields()) {
                                     if (Identifier.class.isAssignableFrom(bf.getType())) {
                                         bf.setAccessible(true);
-                                        return (Identifier) bf.get(binding);
+                                        return Optional.ofNullable((Identifier) bf.get(binding));
                                     }
                                 }
                             }
@@ -113,13 +119,14 @@ public class GhostRenderRegistry {
             }
         } catch (Throwable ignored) {
         }
-        return null;
+        return Optional.empty();
     }
 
     public static GhostRenderInfo getInfo(RenderType renderType) {
-        synchronized (registry) {
-            return registry.get(renderType);
-        }
+        return registry.get(renderType);
+    }
+
+    private record GhostLookupKey(RenderType original, int alphaBucket) {
     }
 
     public static class GhostRenderInfo {
