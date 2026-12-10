@@ -17,11 +17,13 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.level.Level;
 
 @Environment(EnvType.CLIENT)
 public class EcholocationClientTracker {
-    private static final Map<Integer, Long> GLOWING_ENTITIES = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> GLOWING_ENTITIES = new ConcurrentHashMap<>();
     private static int pulseTimer = 0;
 
     public static void tick(Minecraft client) {
@@ -70,7 +72,10 @@ public class EcholocationClientTracker {
 
             long expireTime = currentTime + 100L; // 发光 5 秒 (100 ticks)
             for (LivingEntity target : targets) {
-                GLOWING_ENTITIES.put(target.getId(), expireTime);
+                UUID uuid = target.getUUID();
+                if (uuid != null) {
+                    GLOWING_ENTITIES.put(uuid, expireTime);
+                }
             }
 
             // 播放专属回声声效并输出调试日志
@@ -100,14 +105,29 @@ public class EcholocationClientTracker {
     }
 
     public static boolean isGlowing(Entity entity) {
-        if (entity == null || entity.level() == null) return false;
-        Long expireTime = GLOWING_ENTITIES.get(entity.getId());
+        if (entity == null || GLOWING_ENTITIES.isEmpty()) return false;
+        Level level = entity.level();
+        if (level == null) return false;
+        UUID uuid = entity.getUUID();
+        if (uuid == null) return false;
+        Long expireTime = GLOWING_ENTITIES.get(uuid);
         if (expireTime == null) return false;
-        if (entity.level().getGameTime() <= expireTime) {
+        if (level.getGameTime() <= expireTime) {
             return true;
         } else {
-            GLOWING_ENTITIES.remove(entity.getId());
+            GLOWING_ENTITIES.remove(uuid, expireTime);
             return false;
         }
+    }
+
+    static void markGlowing(UUID uuid, long expireTime) {
+        if (uuid != null) {
+            GLOWING_ENTITIES.put(uuid, expireTime);
+        }
+    }
+
+    static void clear() {
+        pulseTimer = 0;
+        GLOWING_ENTITIES.clear();
     }
 }

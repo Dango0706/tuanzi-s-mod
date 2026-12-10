@@ -27,7 +27,7 @@ public class GlassItemFrameEntity extends ItemFrame {
     @Override
     public void setItem(ItemStack itemStack, boolean updateNeighbours) {
         super.setItem(itemStack, updateNeighbours);
-        ModLog.debug("GlassItemFrameEntity [id=" + this.getId() + "] setItem: " + itemStack.getItem() + ", isInvisible: " + this.isInvisible());
+        ModLog.debug("GlassItemFrameEntity [uuid=" + this.getUUID() + "] setItem: " + itemStack.getItem() + ", isInvisible: " + this.isInvisible());
     }
 
     @Override
