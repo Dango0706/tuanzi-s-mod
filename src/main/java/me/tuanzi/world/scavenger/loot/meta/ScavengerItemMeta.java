@@ -85,9 +85,9 @@ public record ScavengerItemMeta(
     );
 
     public ScavengerItemMeta {
-        weightKg = Mth.clamp(weightKg, 0.0f, 500.0f);
+        weightKg = Math.clamp(weightKg, 0.0f, 500.0f);
         baseValue = Math.max(0, baseValue);
-        baseSearchSeconds = Mth.clamp(baseSearchSeconds, 0.0f, 30.0f);
+        baseSearchSeconds = Math.clamp(baseSearchSeconds, 0.0f, 30.0f);
         allowedContainerTags = allowedContainerTags == null || allowedContainerTags.isEmpty()
                 ? List.of("*")
                 : List.copyOf(allowedContainerTags);
@@ -234,8 +234,8 @@ public record ScavengerItemMeta(
         );
 
         public GridSize {
-            width = Mth.clamp(width, 1, 9);
-            height = Mth.clamp(height, 1, 9);
+            width = Math.clamp(width, 1, 9);
+            height = Math.clamp(height, 1, 9);
         }
     }
 }

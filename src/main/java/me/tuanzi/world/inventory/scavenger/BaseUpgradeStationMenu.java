@@ -40,7 +40,7 @@ public class BaseUpgradeStationMenu extends AbstractContainerMenu {
         int hotbarY = 196;
         int hotbarX = 80;
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new Slot(playerInventory, i, hotbarX + i * 18, hotbarY));
+            this.addSlot(new Slot(playerInventory, i, hotbarX + i * 18, hotbarY, Slot.Section.HOTBAR));
         }
 
         if (!player.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {

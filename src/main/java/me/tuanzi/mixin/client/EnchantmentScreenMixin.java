@@ -5,11 +5,11 @@ import me.tuanzi.init.ModItems;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -50,11 +50,11 @@ public abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enc
             }
         }, java.util.function.Supplier::get) {
             @Override
-            public void extractContents(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+            public void extractContents(final GuiGraphicsExtractor graphics) {
                 this.extractDefaultSprite(graphics);
                 int iconColor = this.isActive() ? 0xFFFFFFFF : 0x77AAAAAA;
                 graphics.blit(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         TUANZIS_REFRESH_ICON,
                         this.getX() + (this.width - 16) / 2,
                         this.getY() + (this.height - 16) / 2,
@@ -85,7 +85,7 @@ public abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enc
         }
 
         boolean hasCodex = this.minecraft.player.getOffhandItem().is(ModItems.CODEX_OF_ENCHANTING);
-        this.tuanzis_mod$refreshButton.visible = hasCodex;
+        this.tuanzis_mod$refreshButton.setVisible(hasCodex);
         if (!hasCodex) {
             return;
         }

@@ -6,11 +6,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
@@ -130,9 +130,9 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
          this.dealButton.setPosition(this.leftPos + 76, this.topPos + 125);
       }
 
-      this.dealButton.visible = !this.play;
-      this.callButton.visible = this.play;
-      this.foldButton.visible = this.play;
+      this.dealButton.setVisible(!this.play);
+      this.callButton.setVisible(this.play);
+      this.foldButton.setVisible(this.play);
    }
 
    private void followPhase() {
@@ -167,8 +167,8 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
       return !this.play;
    }
 
-   protected boolean hasClickedOutside(double x, double y, int left, int top) {
-      return !this.play && super.hasClickedOutside(x, y, left, top);
+   protected boolean hasClickedOutside(double x, double y) {
+      return !this.play && super.hasClickedOutside(x, y);
    }
 
    private void press(int button) {
@@ -226,7 +226,7 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
       LocalPlayer player = this.minecraft == null ? null : this.minecraft.player;
       if (player != null) {
          float yaw = (float)((PokerMenu)this.menu).data(17) / 10.0F + this.panelShift((float)((PokerMenu)this.menu).data(19) / 10.0F);
-         float pitch = Mth.clamp((float)((PokerMenu)this.menu).data(18) / 10.0F, -60.0F, 60.0F);
+         float pitch = Math.clamp((float)((PokerMenu)this.menu).data(18) / 10.0F, -60.0F, 60.0F);
          this.aimYaw0 = player.getYRot();
          this.aimPitch0 = player.getXRot();
          this.aimYawTurn = Mth.wrapDegrees(yaw - this.aimYaw0);
@@ -241,7 +241,7 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
          double halfWidth = Math.tan(Math.toRadians((double)(Integer)this.minecraft.options.fov().get()) / (double)2.0F) * (double)this.width / (double)this.height;
          double edge = (double)2.0F * (double)(this.width - 160 - 8) / (double)this.width - (double)1.0F;
          double limit = Math.toDegrees(Math.atan(Math.max((double)0.0F, edge - 0.05) * halfWidth));
-         return (float)Mth.clamp((double)spread - limit, (double)0.0F, (double)12.0F);
+         return (float)Math.clamp((double)spread - limit, (double)0.0F, (double)12.0F);
       } else {
          return 0.0F;
       }
@@ -253,7 +253,7 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
          if (player == null) {
             this.aiming = false;
          } else {
-            float progress = Mth.clamp((float)(System.nanoTime() - this.aimStart) / 6.0E8F, 0.0F, 1.0F);
+            float progress = Math.clamp((float)(System.nanoTime() - this.aimStart) / 6.0E8F, 0.0F, 1.0F);
             float eased = progress * progress * (3.0F - 2.0F * progress);
             float yaw = this.aimYaw0 + this.aimYawTurn * eased - player.getYRot();
             float pitch = this.aimPitch0 + this.aimPitchTurn * eased - player.getXRot();
@@ -269,28 +269,28 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
       }
    }
 
-   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+   public void extractRenderState(GuiGraphicsExtractor graphics) {
       this.followPhase();
       if (this.ready()) {
          this.stepAim();
-         super.extractRenderState(graphics, mouseX, mouseY, delta);
+         super.extractRenderState(graphics);
       }
    }
 
-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+   public void extractBackground(GuiGraphicsExtractor graphics) {
       this.followPhase();
       if (this.ready()) {
          if (this.play) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL_TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 160, 196, 160, 196);
+            graphics.blit(GuiPipeline.TEXTURED, PANEL_TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 160, 196, 160, 196);
          } else {
-            super.extractBackground(graphics, mouseX, mouseY, delta);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, BET_TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 366, 266, 366, 266);
+            super.extractBackground(graphics);
+            graphics.blit(GuiPipeline.TEXTURED, BET_TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 366, 266, 366, 266);
          }
 
       }
    }
 
-   protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+   protected void extractLabels(GuiGraphicsExtractor graphics) {
       if (this.play) {
          this.extractPanel(graphics);
       } else {
@@ -379,7 +379,7 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
          List<PokerMenu.ResultDelta> deltas = ((PokerMenu)this.menu).resultDeltas();
          boolean compact = deltas.size() > 3;
          Component word = tr("net");
-         int shift = Mth.clamp(this.font.width((FormattedText)word) - 31, 0, 11);
+         int shift = Math.clamp(this.font.width((FormattedText)word) - 31, 0, 11);
          if (!compact) {
             this.left(graphics, word, 13, 136, -3614776, 42);
          }
@@ -401,7 +401,7 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
          }
       } else {
          Component word = Component.translatable("gui.roulettecasino.blackjack.stake");
-         int shift = Mth.clamp(this.font.width((FormattedText)word) - 31, 0, 11);
+         int shift = Math.clamp(this.font.width((FormattedText)word) - 31, 0, 11);
          this.left(graphics, word, 13, 136, -3614776, 42);
          int at = 0;
 
@@ -477,7 +477,7 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
    private void card(GuiGraphicsExtractor graphics, int x, int y, int value) {
       int column = value == -1 ? 13 : BlackjackCards.rank(value);
       int row = value == -1 ? 0 : BlackjackCards.suit(value);
-      graphics.blit(RenderPipelines.GUI_TEXTURED, CARDS, x, y, (float)(column * 25), (float)(row * 32), 25, 32, 350, 128);
+      graphics.blit(GuiPipeline.TEXTURED, CARDS, x, y, (float)(column * 25), (float)(row * 32), 25, 32, 350, 128);
    }
 
    private static final class DealButton extends Button {
@@ -485,8 +485,8 @@ public final class PokerScreen extends CasinoBetScreen<PokerMenu> {
          super(0, 0, 72, 18, PokerScreen.tr("deal"), action, DEFAULT_NARRATION);
       }
 
-      protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-         DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHoveredOrFocused());
+      protected void extractContents(GuiGraphicsExtractor g) {
+         DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHighlighted());
          CasinoText.fitted(g, Minecraft.getInstance().font, this.getMessage(), this.getX() + this.getWidth() / 2, this.getY() + 5, this.getWidth() - 8, this.active ? -792641 : -8153987, true, CasinoText.Align.CENTER);
       }
    }

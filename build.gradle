@@ -42,8 +42,8 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	
 	// JEI integration
-	compileOnly "mezz.jei:jei-26.3-fabric:${project.jei_version}"
-	runtimeOnly "mezz.jei:jei-26.3-fabric:${project.jei_version}"
+	compileOnly "mezz.jei:jei-26.4-fabric:${project.jei_version}"
+	runtimeOnly "mezz.jei:jei-26.4-fabric:${project.jei_version}"
 
 	// ModMenu
 	implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
@@ -55,12 +55,12 @@ dependencies {
 	compileOnly "maven.modrinth:malilib:${project.malilib_version}"
 	compileOnly "maven.modrinth:litematica:${project.litematica_version}"
 
-	// Voxy integration (optional compile-time dependency; pass -PvoxyRuntime=true to load Voxy+Sodium locally for testing)
-	compileOnly "maven.modrinth:voxy:${project.voxy_version}"
-	if (project.hasProperty('voxyRuntime')) {
-		localRuntime "maven.modrinth:sodium:${project.sodium_version}"
-		localRuntime "maven.modrinth:voxy:${project.voxy_version}"
-	}
+	// Voxy integration (暂时注释：等待 Voxy 更新至 Minecraft 26.4)
+	// compileOnly "maven.modrinth:voxy:${project.voxy_version}"
+	// if (project.hasProperty('voxyRuntime')) {
+	// 	localRuntime "maven.modrinth:sodium:${project.sodium_version}"
+	// 	localRuntime "maven.modrinth:voxy:${project.voxy_version}"
+	// }
 
 	// Sodium & Iris integration (optional compile-time dependencies; pass -PirisRuntime=true for local shader testing)
 	compileOnly "maven.modrinth:sodium:${project.sodium_version}"
@@ -75,12 +75,20 @@ dependencies {
 	testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
 	testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.10.2"
 	// MCP mctest
-	localRuntime("com.coolerpromc.mctest:mctest-fabric-26.3:26.3.0.3") { transitive = false }
+	localRuntime("com.coolerpromc.mctest:mctest-fabric-26.4:26.4.0.1") { transitive = false }
 
 }
 
 loom {
 	runs {
+		client {
+			// 可选：为自动化真机测试指定独立运行目录，例如
+			// ./gradlew runClient -PmctestRunDir=run/mctest-client
+			// 用于避开 run/mods 下与当前 Minecraft 版本不兼容的遗留测试模组。
+			if (project.hasProperty('mctestRunDir')) {
+				runDir project.property('mctestRunDir')
+			}
+		}
 		gametest {
 			inherit server
 			name "Game Test"

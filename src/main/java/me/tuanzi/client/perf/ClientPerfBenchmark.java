@@ -1,13 +1,13 @@
 package me.tuanzi.client.perf;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import me.tuanzi.util.ModLog;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 
 import java.util.Arrays;
@@ -68,26 +68,26 @@ public final class ClientPerfBenchmark {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommands.literal("tuanzi_bench")
                         .then(ClientCommands.literal("start")
-                                .then(ClientCommands.argument("label", StringArgumentType.word())
+                                .then(ClientCommands.argument("label", StringArgument.word())
                                         .executes(ctx -> startCommand(
                                                 ctx.getSource(),
-                                                StringArgumentType.getString(ctx, "label"),
+                                                StringArgument.getString(ctx, "label"),
                                                 30,
                                                 20
                                         ))
-                                        .then(ClientCommands.argument("settleSec", IntegerArgumentType.integer(0, 600))
+                                        .then(ClientCommands.argument("settleSec", IntegerArgument.integer(0, 600))
                                                 .executes(ctx -> startCommand(
                                                         ctx.getSource(),
-                                                        StringArgumentType.getString(ctx, "label"),
-                                                        IntegerArgumentType.getInteger(ctx, "settleSec"),
+                                                        StringArgument.getString(ctx, "label"),
+                                                        IntegerArgument.getInteger(ctx, "settleSec"),
                                                         20
                                                 ))
-                                                .then(ClientCommands.argument("sampleSec", IntegerArgumentType.integer(1, 600))
+                                                .then(ClientCommands.argument("sampleSec", IntegerArgument.integer(1, 600))
                                                         .executes(ctx -> startCommand(
                                                                 ctx.getSource(),
-                                                                StringArgumentType.getString(ctx, "label"),
-                                                                IntegerArgumentType.getInteger(ctx, "settleSec"),
-                                                                IntegerArgumentType.getInteger(ctx, "sampleSec")
+                                                                StringArgument.getString(ctx, "label"),
+                                                                IntegerArgument.getInteger(ctx, "settleSec"),
+                                                                IntegerArgument.getInteger(ctx, "sampleSec")
                                                         ))))))
                         .then(ClientCommands.literal("status")
                                 .executes(ctx -> {

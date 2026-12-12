@@ -21,6 +21,7 @@ public class Tuanzis_modDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(ModEnchantmentTagProvider::new);
         pack.addProvider(me.tuanzi.datagen.ModBlockTagProvider::new);
         pack.addProvider(me.tuanzi.datagen.ModItemTagProvider::new);
+        pack.addProvider(me.tuanzi.datagen.ModEntityTypeTagProvider::new);
         pack.addProvider(me.tuanzi.datagen.ModPoiTypeTagProvider::new);
         pack.addProvider(me.tuanzi.datagen.ModRecipeProvider::new);
         pack.addProvider(me.tuanzi.datagen.ModModelProvider::new);

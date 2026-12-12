@@ -127,7 +127,7 @@ public class BlueprintCannonRenderer implements BlockEntityRenderer<BlueprintCan
             double throwHeight = Math.max(1.0, Math.sqrt(distance.lengthSqr()) * 0.45 + yDifference * 0.4);
 
             float progress = ((float) launched.totalTicks - launched.ticksRemaining) / (float) launched.totalTicks;
-            progress = Mth.clamp(progress, 0.0f, 1.0f);
+            progress = Math.clamp(progress, 0.0f, 1.0f);
 
             float t = progress;
             // 水平插值

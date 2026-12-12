@@ -137,8 +137,8 @@ public abstract class WolfMixin extends LivingEntity implements me.tuanzi.util.W
                 }
 
                 // 播放力竭倒地声音（使用变种狼死亡声音）和烟雾粒子
-                wolf.level().playSound(null, wolf.getX(), wolf.getY(), wolf.getZ(),
-                        this.getSoundSet().deathSound().value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 0.8F);
+                this.getSoundSet().deathSound().ifPresent(s -> wolf.level().playSound(null, wolf.getX(), wolf.getY(), wolf.getZ(),
+                        s.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 0.8F));
                 if (wolf.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.SMOKE,
                             wolf.getX(), wolf.getY() + 0.3, wolf.getZ(), 15, 0.3, 0.3, 0.3, 0.0);
@@ -170,8 +170,8 @@ public abstract class WolfMixin extends LivingEntity implements me.tuanzi.util.W
     @Override
     public void tuanzis_mod$playGrowlSound(LivingEntity target) {
         Wolf wolf = (Wolf) (Object) this;
-        wolf.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                this.getSoundSet().growlSound().value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.2F);
+        this.getSoundSet().growlSound().ifPresent(s -> wolf.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                s.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.2F));
     }
 
     // 6. 受到致命伤害拦截、无敌及倒地免伤
@@ -215,8 +215,8 @@ public abstract class WolfMixin extends LivingEntity implements me.tuanzi.util.W
                     me.tuanzi.util.ModLog.debug(ownerName, wolf.getName().getString(), "战狼护符致命保护触发！消耗护符，回复满血，进入 5 秒无敌与濒死激怒状态。");
 
                     // 播放变种激怒吼叫和怒火粒子
-                    wolf.level().playSound(null, wolf.getX(), wolf.getY(), wolf.getZ(),
-                            this.getSoundSet().growlSound().value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.5F, 1.5F);
+                    this.getSoundSet().growlSound().ifPresent(s -> wolf.level().playSound(null, wolf.getX(), wolf.getY(), wolf.getZ(),
+                            s.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.5F, 1.5F));
 
                     level.sendParticles(ParticleTypes.ANGRY_VILLAGER,
                             wolf.getX(), wolf.getY() + 0.5, wolf.getZ(), 15, 0.3, 0.3, 0.3, 0.0);
@@ -274,8 +274,8 @@ public abstract class WolfMixin extends LivingEntity implements me.tuanzi.util.W
                         me.tuanzi.util.ModLog.debug(player.getName().getString(), wolf.getName().getString(), "战狼喂食次数满，已满血复活！");
 
                         // 播放变种复活吼叫与爱心粒子
-                        wolf.level().playSound(null, wolf.getX(), wolf.getY(), wolf.getZ(),
-                                this.getSoundSet().growlSound().value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.2F, 1.0F);
+                        this.getSoundSet().growlSound().ifPresent(s -> wolf.level().playSound(null, wolf.getX(), wolf.getY(), wolf.getZ(),
+                                s.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.2F, 1.0F));
 
                         if (wolf.level() instanceof ServerLevel serverLevel) {
                             serverLevel.sendParticles(ParticleTypes.HEART,

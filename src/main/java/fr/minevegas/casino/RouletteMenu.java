@@ -1,7 +1,8 @@
 package fr.minevegas.casino;
 
+import java.util.Collection;
 import java.util.Objects;
-import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -16,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 public final class RouletteMenu extends AbstractContainerMenu {
    public static final int SEVERAL = -2;
    private int dragColor;
-   private Set<Slot> screenDrag;
+   private Supplier<Collection<Slot>> screenDrag;
    private final SimpleContainer bets;
    private final RouletteBlockEntity table;
    private final Inventory inventory;
@@ -35,7 +36,7 @@ public final class RouletteMenu extends AbstractContainerMenu {
       for(int i = 0; i < 9; ++i) {
          int col = i % 3;
          int row = i / 3;
-         this.addSlot(new Slot(bets, i, 48 + col * 56, 70 + row * 20) {
+         this.addSlot(new Slot(bets, i, 48 + col * 56, 70 + row * 20, Slot.Section.INPUT) {
             {
                Objects.requireNonNull(RouletteMenu.this);
             }
@@ -82,13 +83,13 @@ public final class RouletteMenu extends AbstractContainerMenu {
       return color == -1 || color == slot % 3;
    }
 
-   public void followDrag(Set<Slot> slots) {
+   public void followDrag(Supplier<Collection<Slot>> slots) {
       this.screenDrag = slots;
    }
 
    public boolean canDragTo(Slot slot) {
       if (this.screenDrag != null && slot.container == this.bets) {
-         for(Slot s : this.screenDrag) {
+         for(Slot s : this.screenDrag.get()) {
             if (s.container == this.bets && s.getContainerSlot() % 3 != slot.getContainerSlot() % 3) {
                return false;
             }

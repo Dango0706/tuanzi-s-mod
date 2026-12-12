@@ -15,7 +15,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.PushReaction;
@@ -105,10 +105,10 @@ public final class CasinoDecoMod {
       GLASS_TABLE = (CasinoTableBlock)Registry.register(BuiltInRegistries.BLOCK, (ResourceKey)GLASS_TABLE_KEYS.block(), new CasinoTableBlock(Properties.ofFullCopy(Blocks.GLASS).strength(0.6F).noOcclusion().forceSolidOn().pushReaction(PushReaction.IMMOVEABLE).setId(GLASS_TABLE_KEYS.block()), DecorGeometry.TABLE_GLASS_TALL));
       GLASS_TABLE_ITEM = (Item)Registry.register(BuiltInRegistries.ITEM, (ResourceKey)GLASS_TABLE_KEYS.item(), new BlockItem(GLASS_TABLE, (new Item.Properties()).useBlockDescriptionPrefix().setId(GLASS_TABLE_KEYS.item())));
       CHANDELIER_KEYS = BlockItemId.create(id("casino_chandelier"), id("casino_chandelier"));
-      CHANDELIER = (CasinoChandelierBlock)Registry.register(BuiltInRegistries.BLOCK, (ResourceKey)CHANDELIER_KEYS.block(), new CasinoChandelierBlock(Properties.ofFullCopy(Blocks.OAK_PLANKS).sound(SoundType.LANTERN).strength(1.0F).noOcclusion().lightLevel((state) -> (Integer)state.getValue(CasinoChandelierBlock.PART) < 9 ? 14 : 0).pushReaction(PushReaction.IMMOVEABLE).setId(CHANDELIER_KEYS.block())));
+      CHANDELIER = (CasinoChandelierBlock)Registry.register(BuiltInRegistries.BLOCK, (ResourceKey)CHANDELIER_KEYS.block(), new CasinoChandelierBlock(Properties.ofFullCopy(Blocks.OAK_PLANKS).sound(BlockSoundSets.LANTERN).strength(1.0F).noOcclusion().lightLevel((state) -> (Integer)state.getValue(CasinoChandelierBlock.PART) < 9 ? 14 : 0).pushReaction(PushReaction.IMMOVEABLE).setId(CHANDELIER_KEYS.block())));
       CHANDELIER_ITEM = (Item)Registry.register(BuiltInRegistries.ITEM, (ResourceKey)CHANDELIER_KEYS.item(), new BlockItem(CHANDELIER, (new Item.Properties()).useBlockDescriptionPrefix().setId(CHANDELIER_KEYS.item())));
       ROPE_POST_KEYS = BlockItemId.create(id("velvet_rope_post"), id("velvet_rope_post"));
-      ROPE_POST = (VelvetRopePostBlock)Registry.register(BuiltInRegistries.BLOCK, (ResourceKey)ROPE_POST_KEYS.block(), new VelvetRopePostBlock(Properties.ofFullCopy(Blocks.OAK_PLANKS).sound(SoundType.METAL).strength(1.5F).noOcclusion().pushReaction(PushReaction.IMMOVEABLE).setId(ROPE_POST_KEYS.block())));
+      ROPE_POST = (VelvetRopePostBlock)Registry.register(BuiltInRegistries.BLOCK, (ResourceKey)ROPE_POST_KEYS.block(), new VelvetRopePostBlock(Properties.ofFullCopy(Blocks.OAK_PLANKS).sound(BlockSoundSets.METAL).strength(1.5F).noOcclusion().pushReaction(PushReaction.IMMOVEABLE).setId(ROPE_POST_KEYS.block())));
       ROPE_POST_ITEM = (Item)Registry.register(BuiltInRegistries.ITEM, (ResourceKey)ROPE_POST_KEYS.item(), new BlockItem(ROPE_POST, (new Item.Properties()).useBlockDescriptionPrefix().setId(ROPE_POST_KEYS.item())));
    }
 }

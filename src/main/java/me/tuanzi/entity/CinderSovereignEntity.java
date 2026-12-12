@@ -1398,7 +1398,7 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
 
         // 1. 音效：类似万吨锻造气锤砸地的极端重击轰鸣 (block.heavy_core.fall 叠加 entity.iron_golem.attack 音量 3.0，音调 0.5)
         level.playSound(null, impactPos.x, impactPos.y, impactPos.z,
-                SoundEvents.HEAVY_CORE_FALL, SoundSource.HOSTILE, 3.0F, 0.5F);
+                SoundEvents.HEAVY_CORE.fallSound().orElseThrow().value(), SoundSource.HOSTILE, 3.0F, 0.5F);
         level.playSound(null, impactPos.x, impactPos.y, impactPos.z,
                 SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 3.0F, 0.5F);
         level.playSound(null, impactPos.x, impactPos.y, impactPos.z,
@@ -1791,15 +1791,8 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
         return false;
     }
 
-    @Override
-    public boolean canBeAffected(MobEffectInstance newEffect) {
-        if (newEffect.is(MobEffects.POISON)
-                || newEffect.is(MobEffects.REGENERATION)
-                || newEffect.is(MobEffects.WITHER)) {
-            return false;
-        }
-        return super.canBeAffected(newEffect);
-    }
+    // 毒、再生与凋零免疫已迁移至 ModEntityTypeTagProvider (EntityTypeTags.IMMUNE_TO_POISON / IMMUNE_TO_REGENERATION / IMMUNE_TO_WITHER)
+    // 因 Minecraft 26.4 将 LivingEntity#canBeAffected 设为 final，由原版实体标签统一控制。
 
     @Override
     public boolean isInvertedHealAndHarm() {
@@ -1887,7 +1880,7 @@ public class CinderSovereignEntity extends Monster implements GeoEntity {
             if (state.is(Blocks.POWDER_SNOW)) {
                 touchedPowderSnow = true;
                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-                level.playSound(null, pos, SoundEvents.POWDER_SNOW_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, pos, SoundEvents.POWDER_SNOW.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 1.0F, 1.0F);
             }
         }
 

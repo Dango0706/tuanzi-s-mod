@@ -34,8 +34,8 @@ public record EquipmentGridSpec(SlotType slotType, int columns, int rows) {
     );
 
     public EquipmentGridSpec {
-        columns = Mth.clamp(columns, 1, 9);
-        rows = Mth.clamp(rows, 1, 12);
+        columns = Math.clamp(columns, 1, 9);
+        rows = Math.clamp(rows, 1, 12);
     }
 
     public int totalCells() {

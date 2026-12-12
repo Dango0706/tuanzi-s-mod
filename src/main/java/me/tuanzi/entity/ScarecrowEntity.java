@@ -207,8 +207,9 @@ public class ScarecrowEntity extends ArmorStand {
             }
         } else {
             // 播放被敲击的木头声音，极大增强击打手感
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    net.minecraft.sounds.SoundEvents.WOOD_HIT, net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
+            net.minecraft.sounds.SoundEvents.WOOD.hitSound().ifPresent(sound ->
+                    this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                            sound.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F));
         }
 
         return true;

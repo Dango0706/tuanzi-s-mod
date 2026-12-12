@@ -232,7 +232,8 @@ public abstract class LaunchedItem {
                 }
             }
 
-            world.playSound(null, target, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0f, 1.0f);
+            state.getSounds(world).placeSound().ifPresent(sound ->
+                    world.playSound(null, target, sound.value(), SoundSource.BLOCKS, 1.0f, 1.0f));
         }
     }
 
@@ -344,7 +345,8 @@ public abstract class LaunchedItem {
                 world.sendBlockUpdated(part.pos(), part.state(), part.state(), Block.UPDATE_ALL);
             }
 
-            world.playSound(null, target, parts.getFirst().state().getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0f, 1.0f);
+            parts.getFirst().state().getSounds(world).placeSound().ifPresent(sound ->
+                    world.playSound(null, target, sound.value(), SoundSource.BLOCKS, 1.0f, 1.0f));
         }
     }
 

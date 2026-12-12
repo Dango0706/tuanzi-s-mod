@@ -18,13 +18,13 @@ import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -228,10 +228,10 @@ public final class CasinoGuideScreen extends Screen {
       this.scale = Math.min(1.0F, Math.min(((float)this.width - 12.0F) / 384.0F, ((float)this.height - 8.0F) / 224.0F));
       this.left = Math.round(((float)this.width - 384.0F * this.scale) / 2.0F);
       this.top = Math.round(((float)this.height - 224.0F * this.scale) / 2.0F);
-      this.control(14, 198, 22, 14, Component.translatable("guide.roulettecasino.previous"), -1, () -> this.turn(this.page - 1, false)).visible = this.page > 0;
-      this.control(324, 198, 22, 14, Component.translatable("guide.roulettecasino.next"), 1, () -> this.turn(this.page + 1, false)).visible = this.page < this.pages.size() - 1;
+      this.control(14, 198, 22, 14, Component.translatable("guide.roulettecasino.previous"), -1, () -> this.turn(this.page - 1, false)).setVisible(this.page > 0);
+      this.control(324, 198, 22, 14, Component.translatable("guide.roulettecasino.next"), 1, () -> this.turn(this.page + 1, false)).setVisible(this.page < this.pages.size() - 1);
       this.control(363, 2, 14, 14, Component.translatable("guide.roulettecasino.close"), 2, this::onClose);
-      this.control(40, 198, 14, 14, Component.translatable("guide.roulettecasino.contents"), 3, this::back).visible = !this.history.isEmpty();
+      this.control(40, 198, 14, 14, Component.translatable("guide.roulettecasino.contents"), 3, this::back).setVisible(!this.history.isEmpty());
 
       for(int i = 0; i < this.tabs.size(); ++i) {
          JsonObject tab = this.tabs.get(i).getAsJsonObject();
@@ -454,10 +454,12 @@ public final class CasinoGuideScreen extends Screen {
       }
    }
 
-   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+   public void extractRenderState(GuiGraphicsExtractor graphics) {
+      int mouseX = graphics.mouseX();
+      int mouseY = graphics.mouseY();
       Paint paint = new Paint(graphics);
-      this.drawBook(paint, mouseX, mouseY, partialTick);
-      super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+      this.drawBook(paint, mouseX, mouseY, graphics.partialTicks());
+      super.extractRenderState(graphics);
       if (!this.hovered.isEmpty()) {
          graphics.setTooltipForNextFrame(this.font, this.hovered, mouseX, mouseY);
       } else if (this.hint != null) {
@@ -522,7 +524,7 @@ public final class CasinoGuideScreen extends Screen {
                int y = integer(widget, "y");
                w = integer(widget, "w");
                h = integer(widget, "h");
-               InventoryScreen.extractEntityInInventoryFollowsMouse(p.g, this.sx((float)x), this.sy((float)y), this.sx((float)(x + w)), this.sy((float)(y + h)), Math.max(1, Math.round((float)h / 2.5F * this.scale)), 0.0F, (float)(this.sx((float)x) + this.sx((float)(x + w))) / 2.0F, (float)(this.sy((float)y) + this.sy((float)(y + h))) / 2.0F, entity);
+               EntityPortraitWidget.extractEntityInInventoryFollowsMouse(p.g, this.sx((float)x), this.sy((float)y), this.sx((float)(x + w)), this.sy((float)(y + h)), Math.max(1, Math.round((float)h / 2.5F * this.scale)), 0.0F, entity);
             }
          }
       }
@@ -882,11 +884,11 @@ public final class CasinoGuideScreen extends Screen {
       }
 
       void blit(int x, int y, int u, int v, int w, int h) {
-         this.g.blit(RenderPipelines.GUI_TEXTURED, CasinoGuideScreen.BOOK, x, y, (float)u, (float)v, w, h, 512, 256);
+         this.g.blit(GuiPipeline.TEXTURED, CasinoGuideScreen.BOOK, x, y, (float)u, (float)v, w, h, 512, 256);
       }
 
       void image(Identifier texture, int x, int y, int size) {
-         this.g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0F, 0.0F, size, size, size, size);
+         this.g.blit(GuiPipeline.TEXTURED, texture, x, y, 0.0F, 0.0F, size, size, size, size);
       }
 
       void text(Font font, Component text, int x, int y, int color, boolean shadow) {
@@ -919,11 +921,11 @@ public final class CasinoGuideScreen extends Screen {
          this.glyph = glyph;
       }
 
-      protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+      protected void extractContents(GuiGraphicsExtractor graphics) {
          if (this.glyph != 0) {
             Paint p = new Paint(graphics);
             p.push((float)this.getX(), (float)this.getY(), CasinoGuideScreen.this.scale);
-            boolean lit = this.isHoveredOrFocused();
+            boolean lit = this.isHighlighted();
             switch (this.glyph) {
                case -1:
                case 1:

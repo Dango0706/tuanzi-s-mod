@@ -10,9 +10,9 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 可选客户端渲染模组（Iris / Sodium）运行时兼容桥接器。
+ * 可选客户端渲染模组（Iris / Sodium / Voxy）运行时兼容桥接器。
  * <p>
- * 通过静态延迟加载内部持有类（holder class）隔离所有 Iris / Sodium 类引用，
+ * 通过静态延迟加载内部持有类（holder class）隔离所有 Iris / Sodium / Voxy 类引用，
  * 确保在未安装对应模组时不会触发 ClassNotFoundException / NoClassDefFoundError。
  */
 @Environment(EnvType.CLIENT)
@@ -20,6 +20,8 @@ public final class RenderModCompat {
 
     private static final boolean IRIS_LOADED = FabricLoader.getInstance().isModLoaded("iris");
     private static final boolean SODIUM_LOADED = FabricLoader.getInstance().isModLoaded("sodium");
+    // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+    // private static final boolean VOXY_LOADED = FabricLoader.getInstance().isModLoaded("voxy");
 
     private RenderModCompat() {
     }
@@ -30,6 +32,23 @@ public final class RenderModCompat {
 
     public static boolean isSodiumLoaded() {
         return SODIUM_LOADED;
+    }
+
+    public static boolean isVoxyLoaded() {
+        // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+        return false;
+    }
+
+    /**
+     * 当前是否启用了 Voxy 远景 LOD 渲染。
+     */
+    public static boolean isVoxyRenderingEnabled() {
+        // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+        // if (!VOXY_LOADED) {
+        //     return false;
+        // }
+        // return VoxyAccess.isRenderingEnabled();
+        return false;
     }
 
     /**
@@ -83,6 +102,17 @@ public final class RenderModCompat {
         return SodiumAccess.isBoxVisible(bounds);
     }
 
+    /**
+     * 在非 Shadow Pass 下查询 Sodium 指定区块段是否已完成编译并就绪。
+     * 未安装 Sodium、处于阴影通道或渲染器未就绪时保守返回 {@code true}。
+     */
+    public static boolean isSectionReadyInSodium(int sectionX, int sectionY, int sectionZ) {
+        if (!SODIUM_LOADED || isRenderingShadowPass()) {
+            return true;
+        }
+        return SodiumAccess.isSectionReady(sectionX, sectionY, sectionZ);
+    }
+
     private static final class IrisAccess {
         private static boolean isShaderPackInUse() {
             try {
@@ -134,5 +164,30 @@ public final class RenderModCompat {
                 return true;
             }
         }
+
+        private static boolean isSectionReady(int sectionX, int sectionY, int sectionZ) {
+            try {
+                net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer renderer =
+                        net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer.instanceNullable();
+                if (renderer == null) {
+                    return true;
+                }
+                return renderer.isSectionReady(sectionX, sectionY, sectionZ);
+            } catch (Throwable ignored) {
+                return true;
+            }
+        }
     }
+
+    // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+    // private static final class VoxyAccess {
+    //     private static boolean isRenderingEnabled() {
+    //         try {
+    //             return me.cortex.voxy.client.config.VoxyConfig.CONFIG != null
+    //                     && me.cortex.voxy.client.config.VoxyConfig.CONFIG.isRenderingEnabled();
+    //         } catch (Throwable ignored) {
+    //             return false;
+    //         }
+    //     }
+    // }
 }

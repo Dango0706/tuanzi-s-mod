@@ -9,9 +9,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -95,15 +95,15 @@ public class Printer3DScreen extends AbstractContainerScreen<Printer3DMenu> {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int x = this.leftPos;
         int y = this.topPos;
         EaselScreen.drawContainerPanel(graphics, x, y, this.imageWidth, this.imageHeight);
         // 槽位底框：画布(16,22) 原料(52,22) 输出(140,22)
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 15, y + 21, 18, 18);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 51, y + 21, 18, 18);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 139, y + 21, 18, 18);
+        graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x + 15, y + 21, 18, 18);
+        graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x + 51, y + 21, 18, 18);
+        graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x + 139, y + 21, 18, 18);
 
         // 进度条底槽 (74, 24) 宽 60 高 12
         int barX = x + 74;
@@ -129,7 +129,7 @@ public class Printer3DScreen extends AbstractContainerScreen<Printer3DMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(this.font, this.title, this.titleLabelX, this.titleLabelY, LABEL_COLOR, false);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, LABEL_COLOR, false);
 

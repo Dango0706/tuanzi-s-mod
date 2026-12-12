@@ -211,7 +211,7 @@ public class ModItems {
     public static final Item GOLDEN_NODACHI = register("golden_nodachi", properties -> new NodachiItem(properties, ToolMaterial.GOLD, 3.0F));
     public static final Item DIAMOND_NODACHI = register("diamond_nodachi", properties -> new NodachiItem(properties, ToolMaterial.DIAMOND, 6.0F));
     public static final Item NETHERITE_NODACHI = register("netherite_nodachi", properties -> new NodachiItem(properties.fireResistant(), ToolMaterial.NETHERITE, 7.0F));
-    public static final Item CINDER_SOVEREIGN_SPAWN_EGG = register("cinder_sovereign_spawn_egg", properties -> new net.minecraft.world.item.SpawnEggItem(properties.spawnEgg(ModEntities.CINDER_SOVEREIGN).rarity(Rarity.EPIC)));
+    public static final Item CINDER_SOVEREIGN_SPAWN_EGG = register("cinder_sovereign_spawn_egg", properties -> new net.minecraft.world.item.SpawnEggItem(properties.spawns(ModEntities.CINDER_SOVEREIGN).rarity(Rarity.EPIC)));
 
     public static final Item HALL_RETURN_BEACON = register("hall_return_beacon", properties -> new me.tuanzi.item.scavenger.HallReturnBeaconItem(properties.stacksTo(1).rarity(Rarity.RARE).fireResistant()));
     public static final Item ROOM_RETURN_BEACON = register("room_return_beacon", properties -> new me.tuanzi.item.scavenger.RoomReturnBeaconItem(properties.stacksTo(1).rarity(Rarity.RARE).fireResistant()));

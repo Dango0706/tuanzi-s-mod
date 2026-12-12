@@ -34,7 +34,7 @@ public class BlockBreakerMenu extends AbstractContainerMenu {
         container.startOpen(playerInventory.player);
 
         // 1. 工具槽 (Slot 0)
-        this.addSlot(new Slot(container, TOOL_SLOT, 26, 35) {
+        this.addSlot(new Slot(container, TOOL_SLOT, 26, 35, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return me.tuanzi.block.entity.BlockBreakerBlockEntity.isToolItem(stack);
@@ -50,20 +50,20 @@ public class BlockBreakerMenu extends AbstractContainerMenu {
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
                 int slotIndex = BUFFER_START + col + row * 3;
-                this.addSlot(new Slot(container, slotIndex, 98 + col * 18, 17 + row * 18));
+                this.addSlot(new Slot(container, slotIndex, 98 + col * 18, 17 + row * 18, Slot.Section.CONTAINER));
             }
         }
 
         // 3. 玩家背包 (3行 x 9列)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18, Slot.Section.INVENTORY));
             }
         }
 
         // 4. 玩家快捷栏 (1行 x 9列)
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 142));
+            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 142, Slot.Section.HOTBAR));
         }
 
         this.addDataSlots(data);

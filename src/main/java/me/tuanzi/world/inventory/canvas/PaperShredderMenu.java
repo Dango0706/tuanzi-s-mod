@@ -34,7 +34,7 @@ public class PaperShredderMenu extends AbstractContainerMenu {
         container.startOpen(playerInventory.player);
 
         // Slot 0: 画布槽位
-        this.addSlot(new Slot(container, 0, 14, 24) {
+        this.addSlot(new Slot(container, 0, 14, 24, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModItems.CANVAS);
@@ -48,11 +48,11 @@ public class PaperShredderMenu extends AbstractContainerMenu {
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 96 + row * 18));
+                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 96 + row * 18, Slot.Section.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 154));
+            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 154, Slot.Section.HOTBAR));
         }
 
         this.addDataSlots(data);

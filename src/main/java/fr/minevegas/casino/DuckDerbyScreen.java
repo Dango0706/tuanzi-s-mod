@@ -5,14 +5,15 @@ import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -56,7 +57,7 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
       this.helpFooterLines = List.of();
       this.inventoryLabelX = 31;
       this.inventoryLabelY = 165;
-      menu.followDrag(this.quickCraftSlots);
+      menu.followDrag(() -> this.quickCraftSlots.stream().map(SlotWidget::slot).toList());
    }
 
    protected void init() {
@@ -78,8 +79,8 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
             Objects.requireNonNull(DuckDerbyScreen.this);
          }
 
-         protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-            DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHoveredOrFocused());
+         protected void extractContents(GuiGraphicsExtractor g) {
+            DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHighlighted());
             g.pose().pushMatrix();
             g.pose().translate((float)(this.getX() + 3), (float)(this.getY() + 3));
             g.pose().scale(1.5F, 1.5F);
@@ -161,12 +162,14 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
       }
 
       if (this.claimButton != null) {
-         this.claimButton.visible = v.credits() > 0;
+         this.claimButton.setVisible(v.credits() > 0);
       }
 
       this.peoplePage = Math.min(this.peoplePage, this.pages() - 1);
       if (this.previousButton != null) {
-         this.previousButton.visible = this.nextButton.visible = this.pages() > 1;
+         boolean multiPage = this.pages() > 1;
+         this.previousButton.setVisible(multiPage);
+         this.nextButton.setVisible(multiPage);
          this.previousButton.active = this.peoplePage > 0;
          this.nextButton.active = this.peoplePage < this.pages() - 1;
       }
@@ -177,9 +180,11 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
 
    }
 
-   public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float delta) {
-      super.extractBackground(g, mx, my, delta);
-      g.blit(RenderPipelines.GUI_TEXTURED, FELT_TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 366, 266, 366, 266);
+   public void extractBackground(GuiGraphicsExtractor g) {
+      super.extractBackground(g);
+      int mx = g.mouseX();
+      int my = g.mouseY();
+      g.blit(GuiPipeline.TEXTURED, FELT_TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 366, 266, 366, 266);
       int chosen = ((DuckDerbyMenu)this.menu).stakedLane();
 
       for(int lane = 0; lane < 4; ++lane) {
@@ -229,7 +234,7 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
       return out;
    }
 
-   protected void extractLabels(GuiGraphicsExtractor g, int mx, int my) {
+   protected void extractLabels(GuiGraphicsExtractor g) {
       CasinoText.fitted(g, this.font, this.brand(), 112, 9, 190, -1389181, true, CasinoText.Align.CENTER);
       g.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, -792641, false);
       int chosen = ((DuckDerbyMenu)this.menu).stakedLane();
@@ -282,8 +287,8 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
          PlayerInfo info = connection == null ? null : connection.getPlayerInfo(member.id());
          PlayerSkin skin = info == null ? DefaultPlayerSkin.get(member.id()) : info.getSkin();
          Identifier texture = skin.body().texturePath();
-         g.blit(RenderPipelines.GUI_TEXTURED, texture, x + 19, y + 4, 8.0F, 8.0F, 16, 16, 8, 8, 64, 64);
-         g.blit(RenderPipelines.GUI_TEXTURED, texture, x + 19, y + 4, 40.0F, 8.0F, 16, 16, 8, 8, 64, 64);
+         g.blit(GuiPipeline.TEXTURED, texture, x + 19, y + 4, 8.0F, 8.0F, 16, 16, 8, 8, 64, 64);
+         g.blit(GuiPipeline.TEXTURED, texture, x + 19, y + 4, 40.0F, 8.0F, 16, 16, 8, 8, 64, 64);
          g.fill(x + 19, y + 21, x + 35, y + 23, -16777216 | HINT_COLOR[member.lane()]);
          CasinoText.fitted(g, this.font, Component.literal(member.name()), x + 27, y + 27, 49, -792641, false, CasinoText.Align.CENTER);
          if (hovered) {
@@ -325,9 +330,11 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
       return Math.max(0, this.helpContentHeight() - this.helpViewportHeight());
    }
 
-   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-      super.extractRenderState(g, this.helpOpen ? -1000 : mx, this.helpOpen ? -1000 : my, delta);
+   public void extractRenderState(GuiGraphicsExtractor g) {
+      int mx = g.mouseX();
+      int my = g.mouseY();
       if (this.helpOpen) {
+         g.extractWithoutMouse(() -> super.extractRenderState(g));
          g.nextStratum();
          g.fill(0, 0, this.width, this.height, -1342177280);
          int x = this.helpX();
@@ -386,6 +393,8 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
          boolean hover = mx >= x + w / 2 - 40 && mx < x + w / 2 + 40 && my >= y + h - 26 && my < y + h - 8;
          DerbyUiArt.button(g, x + w / 2 - 40, y + h - 26, 80, 18, true, hover);
          CasinoText.fitted(g, this.font, Component.translatable("gui.back"), x + w / 2, y + h - 21, 70, -792641, false, CasinoText.Align.CENTER);
+      } else {
+         super.extractRenderState(g);
       }
    }
 
@@ -419,8 +428,8 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
       }
    }
 
-   protected boolean hasClickedOutside(double mx, double my, int left, int top) {
-      return !this.helpOpen && !this.insideParticipants(mx, my) && super.hasClickedOutside(mx, my, left, top);
+   protected boolean hasClickedOutside(double mx, double my) {
+      return !this.helpOpen && !this.insideParticipants(mx, my) && super.hasClickedOutside(mx, my);
    }
 
    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
@@ -458,8 +467,8 @@ public final class DuckDerbyScreen extends CasinoBetScreen<DuckDerbyMenu> {
          super(x, y, w, h, text, action, DEFAULT_NARRATION);
       }
 
-      protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-         DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHoveredOrFocused());
+      protected void extractContents(GuiGraphicsExtractor g) {
+         DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHighlighted());
          CasinoText.fitted(g, Minecraft.getInstance().font, this.getMessage(), this.getX() + this.getWidth() / 2, this.getY() + (this.getHeight() - 8) / 2, this.getWidth() - 8, this.active ? -792641 : -8153987, true, CasinoText.Align.CENTER);
       }
    }

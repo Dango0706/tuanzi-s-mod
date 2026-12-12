@@ -17,12 +17,12 @@ import java.util.function.IntFunction;
  */
 public enum ScavengerSoundProfile implements StringRepresentable {
     DEFAULT_TACTICAL("DEFAULT_TACTICAL", SoundEvents.BUNDLE_INSERT, SoundEvents.UI_BUTTON_CLICK.value(), SoundEvents.ARMOR_EQUIP_GENERIC.value()),
-    FABRIC_RUSTLE("FABRIC_RUSTLE", SoundEvents.BUNDLE_REMOVE_ONE, SoundEvents.WOOL_STEP, SoundEvents.ARMOR_EQUIP_LEATHER.value()),
+    FABRIC_RUSTLE("FABRIC_RUSTLE", SoundEvents.BUNDLE_REMOVE_ONE, SoundEvents.WOOL.stepSound().orElseThrow().value(), SoundEvents.ARMOR_EQUIP_LEATHER.value()),
     PLASTIC_SNAP("PLASTIC_SNAP", SoundEvents.ITEM_PICKUP, SoundEvents.COPPER_BULB_TURN_ON, SoundEvents.DISPENSER_DISPENSE),
     TECH_BEEP("TECH_BEEP", SoundEvents.NOTE_BLOCK_BIT.value(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundEvents.COPPER_BULB_TURN_OFF),
-    HEAVY_METAL("HEAVY_METAL", SoundEvents.IRON_DOOR_CLOSE, SoundEvents.ANVIL_PLACE, SoundEvents.ARMOR_EQUIP_NETHERITE.value()),
-    CARD_SWIPE("CARD_SWIPE", SoundEvents.BOOK_PAGE_TURN, SoundEvents.VAULT_INSERT_ITEM, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT),
-    ABYSSAL_RESONANCE("ABYSSAL_RESONANCE", SoundEvents.SCULK_CATALYST_BLOOM, SoundEvents.BEACON_ACTIVATE, SoundEvents.AMETHYST_CLUSTER_PLACE);
+    HEAVY_METAL("HEAVY_METAL", SoundEvents.IRON_DOOR_CLOSE, SoundEvents.ANVIL.placeSound().orElseThrow().value(), SoundEvents.ARMOR_EQUIP_NETHERITE.value()),
+    CARD_SWIPE("CARD_SWIPE", SoundEvents.BOOK_PAGE_TURN.value(), SoundEvents.VAULT_INSERT_ITEM, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT),
+    ABYSSAL_RESONANCE("ABYSSAL_RESONANCE", SoundEvents.SCULK_CATALYST_BLOOM, SoundEvents.BEACON_ACTIVATE, SoundEvents.AMETHYST_CLUSTER.placeSound().orElseThrow().value());
 
     public static final Codec<ScavengerSoundProfile> CODEC = new StringRepresentable.EnumCodec<>(
             values(),

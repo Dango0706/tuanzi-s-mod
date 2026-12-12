@@ -69,8 +69,6 @@ public final class CanvasDimensionManager {
 
         MinecraftServerAccessor accessor = (MinecraftServerAccessor) server;
         ServerLevelData overworldData = accessor.tuanzis_mod$getWorldData().overworldData();
-        boolean isDebug = accessor.tuanzis_mod$getWorldData().isDebugWorld();
-        long biomeZoomSeed = BiomeManager.obfuscateSeed(accessor.tuanzis_mod$getWorldGenSettings().options().seed());
         DerivedLevelData derivedLevelData = new DerivedLevelData(accessor.tuanzis_mod$getWorldData(), overworldData);
 
         ServerLevel dynamicLevel = new ServerLevel(
@@ -80,8 +78,6 @@ public final class CanvasDimensionManager {
                 derivedLevelData,
                 dimKey,
                 canvasStem,
-                isDebug,
-                biomeZoomSeed,
                 ImmutableList.of(),
                 false
         );

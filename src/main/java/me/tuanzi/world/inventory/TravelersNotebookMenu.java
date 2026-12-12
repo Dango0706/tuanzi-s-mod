@@ -83,7 +83,7 @@ public class TravelersNotebookMenu extends AbstractContainerMenu {
         this.isLoading = false;
 
         // 添加 Slot 0 (燃料格)
-        this.addSlot(new Slot(this.container, 0, 8, 18) {
+        this.addSlot(new Slot(this.container, 0, 8, 18, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModItems.TELEPORTATION_PAPER);
@@ -94,7 +94,7 @@ public class TravelersNotebookMenu extends AbstractContainerMenu {
         for (int i = 1; i < 27; i++) {
             int x = 8 + (i % 9) * 18;
             int y = 18 + (i / 9) * 18;
-            this.addSlot(new Slot(this.container, i, x, y) {
+            this.addSlot(new Slot(this.container, i, x, y, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.is(ModItems.SIGNPOST_RUNE) && me.tuanzi.item.SignpostRuneItem.isRuneBound(stack);
@@ -107,7 +107,7 @@ public class TravelersNotebookMenu extends AbstractContainerMenu {
             for (int c = 0; c < 9; c++) {
                 int invIndex = c + r * 9 + 9;
                 if (invIndex == this.blockedSlot) {
-                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 84 + r * 18) {
+                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 84 + r * 18, Slot.Section.INVENTORY) {
                         @Override
                         public boolean mayPickup(Player p) {
                             return false;
@@ -119,7 +119,7 @@ public class TravelersNotebookMenu extends AbstractContainerMenu {
                         }
                     });
                 } else {
-                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 84 + r * 18));
+                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 84 + r * 18, Slot.Section.INVENTORY));
                 }
             }
         }
@@ -128,7 +128,7 @@ public class TravelersNotebookMenu extends AbstractContainerMenu {
         for (int c = 0; c < 9; c++) {
             int invIndex = c;
             if (invIndex == this.blockedSlot) {
-                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 142) {
+                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 142, Slot.Section.HOTBAR) {
                     @Override
                     public boolean mayPickup(Player p) {
                         return false;
@@ -140,7 +140,7 @@ public class TravelersNotebookMenu extends AbstractContainerMenu {
                     }
                 });
             } else {
-                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 142));
+                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 142, Slot.Section.HOTBAR));
             }
         }
     }

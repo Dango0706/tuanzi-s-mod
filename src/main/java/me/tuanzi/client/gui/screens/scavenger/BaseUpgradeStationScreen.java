@@ -65,13 +65,15 @@ public class BaseUpgradeStationScreen extends AbstractContainerScreen<BaseUpgrad
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         // 禁用原版标签绘制，由自定义 extractBackground 完整绘制
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
 
         int x = this.leftPos;
         int y = this.topPos;

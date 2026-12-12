@@ -203,7 +203,7 @@ public class NodachiItem extends Item {
 
             Vec3 dir = toNearby.normalize();
             double dot = horizontalLook.dot(dir);
-            double angleRad = Math.acos(Mth.clamp(dot, -1.0, 1.0));
+            double angleRad = Math.acos(Math.clamp(dot, -1.0, 1.0));
 
             if (angleRad <= maxAngleRad) {
                 // 击退

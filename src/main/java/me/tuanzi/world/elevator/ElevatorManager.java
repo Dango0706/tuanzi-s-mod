@@ -27,7 +27,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -337,9 +337,9 @@ public final class ElevatorManager {
 
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ElevatorBlockEntity elevatorBe) {
             elevatorBe.setDisguiseState(disguiseState);
-            SoundType soundType = disguiseState.getSoundType();
-            level.playSound(null, pos, soundType.getPlaceSound(), SoundSource.BLOCKS,
-                    (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
+            BlockSoundSet soundSet = disguiseState.getSounds(level);
+            soundSet.placeSound().ifPresent(sound -> level.playSound(null, pos, sound.value(), SoundSource.BLOCKS,
+                    (soundSet.volume() + 1.0F) / 2.0F, soundSet.pitch() * 0.8F));
             ModLog.debug(player, null, "[电梯] 蹲下右键设置伪装成功: pos=" + pos + ", disguise=" + disguiseState);
         }
         return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;

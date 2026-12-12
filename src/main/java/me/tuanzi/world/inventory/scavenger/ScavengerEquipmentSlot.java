@@ -26,7 +26,7 @@ public class ScavengerEquipmentSlot extends Slot {
             EquipmentGridSpec.SlotType expectedType,
             Player player
     ) {
-        super(container, slot, x, y);
+        super(container, slot, x, y, Slot.Section.EQUIPMENT);
         this.expectedType = expectedType;
         this.player = player;
     }

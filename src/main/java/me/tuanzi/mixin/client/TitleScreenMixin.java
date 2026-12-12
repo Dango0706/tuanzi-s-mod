@@ -30,7 +30,7 @@ public abstract class TitleScreenMixin extends Screen {
     }
 
     @Inject(method = "extractRenderState", at = @At("RETURN"))
-    private void onExtractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
+    private void onExtractRenderState(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         // 如果更新失败，且在加载游戏后的主界面，提示获取失败并在 10 秒后自动消失
         if (UpdateChecker.getStatus() == UpdateChecker.Status.FAILED && !UpdateChecker.isHasShownFailedNotification()) {
             if (UpdateChecker.getFailedNotificationStartTime() == -1L) {

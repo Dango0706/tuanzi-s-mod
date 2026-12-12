@@ -8,9 +8,9 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -145,36 +145,36 @@ public class BoardGameScreen extends AbstractContainerScreen<BoardGameMenu> {
         boolean isMatchMode = mode == BoardGameMenu.MODE_MATCH_ACTIONS;
 
         if (sideToggleBtn != null) {
-            sideToggleBtn.visible = isHostMode;
+            sideToggleBtn.setVisible(isHostMode);
             Component sideName = Component.translatable(gameType.getSideKey(hostFirst));
             sideToggleBtn.setMessage(Component.translatable("gui.tuanzis_mod.board_game.host_side_btn", sideName));
         }
         if (confirmWaitingBtn != null) {
-            confirmWaitingBtn.visible = isHostMode;
+            confirmWaitingBtn.setVisible(isHostMode);
         }
         if (cancelWaitingBtn != null) {
-            cancelWaitingBtn.visible = isHostMode;
+            cancelWaitingBtn.setVisible(isHostMode);
         }
 
         if (autoFillBtn != null) {
-            autoFillBtn.visible = isChalMode && wagerEnabled;
+            autoFillBtn.setVisible(isChalMode && wagerEnabled);
         }
         if (acceptChallengeBtn != null) {
-            acceptChallengeBtn.visible = isChalMode;
+            acceptChallengeBtn.setVisible(isChalMode);
             acceptChallengeBtn.active = this.menu.isWagerMatched();
         }
         if (declineChallengeBtn != null) {
-            declineChallengeBtn.visible = isChalMode;
+            declineChallengeBtn.setVisible(isChalMode);
         }
 
         if (resignBtn != null) {
-            resignBtn.visible = isMatchMode;
+            resignBtn.setVisible(isMatchMode);
             resignBtn.setMessage(resignConfirmPending
                     ? Component.translatable("gui.tuanzis_mod.board_game.resign_confirm").withStyle(ChatFormatting.RED)
                     : Component.translatable("gui.tuanzis_mod.board_game.resign"));
         }
         if (drawActionBtn != null) {
-            drawActionBtn.visible = isMatchMode;
+            drawActionBtn.setVisible(isMatchMode);
             if (hasOppDraw) {
                 drawActionBtn.active = true;
                 drawActionBtn.setMessage(Component.translatable("gui.tuanzis_mod.board_game.accept_draw").withStyle(ChatFormatting.GREEN));
@@ -187,13 +187,13 @@ public class BoardGameScreen extends AbstractContainerScreen<BoardGameMenu> {
             }
         }
         if (rejectDrawBtn != null) {
-            rejectDrawBtn.visible = isMatchMode && hasOppDraw;
+            rejectDrawBtn.setVisible(isMatchMode && hasOppDraw);
         }
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         updateButtonStates();
         int x = this.leftPos;
         int y = this.topPos;
@@ -206,16 +206,16 @@ public class BoardGameScreen extends AbstractContainerScreen<BoardGameMenu> {
 
         EaselScreen.drawContainerPanel(graphics, x, y, this.imageWidth, this.imageHeight);
         // 房主赌注槽底框 (26, 48 -> 25, 47)
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 25, y + 47, 18, 18);
+        graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x + 25, y + 47, 18, 18);
         if (mode == BoardGameMenu.MODE_CHALLENGER_ACCEPT && this.menu.isWagerEnabled()) {
             // 挑战者赌注槽底框 (134, 48 -> 133, 47)
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 133, y + 47, 18, 18);
+            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x + 133, y + 47, 18, 18);
         }
         EaselScreen.drawPlayerInventorySlots(graphics, x, y, 112);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(this.font, this.title, this.titleLabelX, this.titleLabelY, LABEL_COLOR, false);
         int mode = this.menu.getMode();
         if (mode != BoardGameMenu.MODE_MATCH_ACTIONS) {

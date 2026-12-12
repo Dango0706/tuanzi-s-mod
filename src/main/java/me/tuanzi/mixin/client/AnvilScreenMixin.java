@@ -49,7 +49,7 @@ public abstract class AnvilScreenMixin extends ItemCombinerScreen<AnvilMenu> {
     }
 
     @Inject(method = "extractLabels", at = @At("TAIL"))
-    private void tuanzis_mod$renderIncompatibleText(GuiGraphicsExtractor graphics, int xm, int ym, CallbackInfo ci) {
+    private void tuanzis_mod$renderIncompatibleText(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         ItemStack result = this.menu.getSlot(2).getItem();
         if (!result.isEmpty()) {
             CustomData customData = result.get(DataComponents.CUSTOM_DATA);

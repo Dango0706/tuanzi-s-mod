@@ -256,7 +256,7 @@ public class NodachiMetronome {
         // 2. 计算并绘制摆动的节拍指针 (匀速移动)
         float currentPointerX = (cx - RADIUS_X) + pointerProgress * totalTrackWidth;
         int ptrX = Math.round(currentPointerX);
-        int ptrDx = Mth.clamp(ptrX - cx, -RADIUS_X, RADIUS_X);
+        int ptrDx = Math.clamp(ptrX - cx, -RADIUS_X, RADIUS_X);
         int ptrDy = (int) Math.round(2.0 * (ptrDx * ptrDx) / (double) (RADIUS_X * RADIUS_X));
         int pointerCenterY = baseY + ptrDy;
 
@@ -290,7 +290,7 @@ public class NodachiMetronome {
             graphics.text(font, exText, cx - textW / 2, statusY, 0xFFFF3333, false);
 
             int barW = 20;
-            int currentBarW = Mth.clamp((int) Math.round(((double) exhaustion / Math.max(1, maxExhaustionObserved)) * barW), 0, barW);
+            int currentBarW = Math.clamp((int) Math.round(((double) exhaustion / Math.max(1, maxExhaustionObserved)) * barW), 0, barW);
             graphics.fill(cx - barW / 2, statusY + 8, cx + barW / 2, statusY + 9, 0x80000000);
             graphics.fill(cx - barW / 2, statusY + 8, cx - barW / 2 + currentBarW, statusY + 9, 0xFFFF2222);
         } else {

@@ -79,8 +79,9 @@ public class ScullyShardItem extends Item {
                     SoundEvents.WARDEN_HURT, SoundSource.PLAYERS, 0.6f, 1.2f);
         } else {
             // 等级 V：静默残片，沉闷的钝响
-            level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.WOOD_HIT, SoundSource.PLAYERS, 0.5f, 0.9f);
+            SoundEvents.WOOD.hitSound().ifPresent(sound ->
+                    level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                            sound.value(), SoundSource.PLAYERS, 0.5f, 0.9f));
         }
     }
 

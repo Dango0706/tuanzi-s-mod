@@ -11,7 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.jar.JarFile;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 public final class GuideModIcons {
@@ -113,7 +114,10 @@ public final class GuideModIcons {
 
    private static Identifier register(String mod, NativeImage image) {
       Identifier id = RouletteMod.id("guide_compat/" + mod);
-      Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "MineVegas guide: " + mod, image));
+      try (image) {
+         TextureResources resources = TextureResources.from2dImage(() -> "MineVegas guide: " + mod, image);
+         Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
+      }
       return id;
    }
 

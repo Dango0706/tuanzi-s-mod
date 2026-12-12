@@ -121,7 +121,7 @@ public class VillagerCageItem extends Item {
 
         // 播放灵魂沙音效
         serverLevel.playSound(null, villager.getX(), villager.getY(), villager.getZ(),
-                SoundEvents.SOUL_SAND_PLACE, SoundSource.PLAYERS, 1.0f, 0.8f);
+                SoundEvents.SOUL_SAND.placeSound().orElseThrow().value(), SoundSource.PLAYERS, 1.0f, 0.8f);
 
         // 产生末影粒子
         serverLevel.sendParticles(ParticleTypes.PORTAL,

@@ -80,7 +80,7 @@ public class CraftsmanCharmMenu extends AbstractContainerMenu {
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 3; x++) {
                 int slotIdx = x + y * 3;
-                this.addSlot(new Slot(this.craftSlots, slotIdx, 30 + x * 18, 17 + y * 18) {
+                this.addSlot(new Slot(this.craftSlots, slotIdx, 30 + x * 18, 17 + y * 18, Slot.Section.INPUT) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         // 护符本身无法放入自己的缓存格
@@ -95,7 +95,7 @@ public class CraftsmanCharmMenu extends AbstractContainerMenu {
             for (int c = 0; c < 9; c++) {
                 int invIndex = c + r * 9 + 9;
                 if (invIndex == this.blockedSlot) {
-                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 84 + r * 18) {
+                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 84 + r * 18, Slot.Section.INVENTORY) {
                         @Override
                         public boolean mayPickup(Player p) {
                             return false;
@@ -107,7 +107,7 @@ public class CraftsmanCharmMenu extends AbstractContainerMenu {
                         }
                     });
                 } else {
-                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 84 + r * 18));
+                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 84 + r * 18, Slot.Section.INVENTORY));
                 }
             }
         }
@@ -116,7 +116,7 @@ public class CraftsmanCharmMenu extends AbstractContainerMenu {
         for (int c = 0; c < 9; c++) {
             int invIndex = c;
             if (invIndex == this.blockedSlot) {
-                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 142) {
+                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 142, Slot.Section.HOTBAR) {
                     @Override
                     public boolean mayPickup(Player p) {
                         return false;
@@ -128,7 +128,7 @@ public class CraftsmanCharmMenu extends AbstractContainerMenu {
                     }
                 });
             } else {
-                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 142));
+                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, 142, Slot.Section.HOTBAR));
             }
         }
 

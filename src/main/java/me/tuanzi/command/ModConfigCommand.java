@@ -1,15 +1,16 @@
 package me.tuanzi.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import me.tuanzi.config.CasinoRecipeControl;
 import me.tuanzi.config.ModConfig;
 import me.tuanzi.config.OverworldBuildHeightControl;
 import me.tuanzi.util.ModLog;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -29,7 +30,7 @@ public final class ModConfigCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("tuanzis_mod")
                 .then(Commands.literal("config")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .executes(ModConfigCommand::queryAll)
                         .then(Commands.literal("get")
                                 .executes(ModConfigCommand::queryAll)
@@ -41,7 +42,7 @@ public final class ModConfigCommand {
                                         .executes(ModConfigCommand::queryOverworldMaxBuildHeight)))
                         .then(Commands.literal("set")
                                 .then(Commands.literal(KEY_ENABLE_CASINO_RECIPES)
-                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                        .then(Commands.argument("enabled", BooleanArgument.bool())
                                                 .executes(ModConfigCommand::setCasinoRecipes)))
                                 .then(Commands.literal(KEY_TRAUMA_HUD_CONFLICT_MODE)
                                         .then(Commands.literal("above_conflict")
@@ -51,33 +52,33 @@ public final class ModConfigCommand {
                                 .then(Commands.literal(KEY_OVERWORLD_MAX_BUILD_HEIGHT)
                                         .then(Commands.argument(
                                                         "height",
-                                                        IntegerArgumentType.integer(
+                                                        IntegerArgument.integer(
                                                                 ModConfig.MIN_OVERWORLD_MAX_BUILD_HEIGHT,
                                                                 ModConfig.MAX_OVERWORLD_MAX_BUILD_HEIGHT
                                                         )
                                                 )
                                                 .executes(ModConfigCommand::setOverworldMaxBuildHeight)))
                                 .then(Commands.literal(KEY_CANVAS_CREATIVE_MODE)
-                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                        .then(Commands.argument("enabled", BooleanArgument.bool())
                                                 .executes(ctx -> {
-                                                    boolean val = BoolArgumentType.getBool(ctx, "enabled");
+                                                    boolean val = BooleanArgument.getBool(ctx, "enabled");
                                                     ModConfig.setCanvasCreativeMode(val);
                                                     me.tuanzi.world.canvas.CanvasSpaceManager.handleConfigHotReload(ctx.getSource().getServer());
                                                     ctx.getSource().sendSuccess(() -> Component.literal("canvasCreativeMode=" + val), true);
                                                     return 1;
                                                 })))
                                 .then(Commands.literal(KEY_ALLOW_PUBLIC_CANVAS)
-                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                        .then(Commands.argument("enabled", BooleanArgument.bool())
                                                 .executes(ctx -> {
-                                                    boolean val = BoolArgumentType.getBool(ctx, "enabled");
+                                                    boolean val = BooleanArgument.getBool(ctx, "enabled");
                                                     ModConfig.setAllowPublicCanvas(val);
                                                     ctx.getSource().sendSuccess(() -> Component.literal("allowPublicCanvas=" + val), true);
                                                     return 1;
                                                 })))
                                 .then(Commands.literal(KEY_ALLOW_CANVAS_COPYING)
-                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                        .then(Commands.argument("enabled", BooleanArgument.bool())
                                                 .executes(ctx -> {
-                                                    boolean val = BoolArgumentType.getBool(ctx, "enabled");
+                                                    boolean val = BooleanArgument.getBool(ctx, "enabled");
                                                     ModConfig.setAllowCanvasCopying(val);
                                                     ctx.getSource().sendSuccess(() -> Component.literal("allowCanvasCopying=" + val), true);
                                                     return 1;
@@ -103,7 +104,7 @@ public final class ModConfigCommand {
     }
 
     private static int setOverworldMaxBuildHeight(CommandContext<CommandSourceStack> context) {
-        int height = IntegerArgumentType.getInteger(context, "height");
+        int height = IntegerArgument.getInteger(context, "height");
         ModConfig.setOverworldMaxBuildHeight(height);
         int appliedHeight = ModConfig.getOverworldMaxBuildHeight();
         int maxY = appliedHeight - 1;
@@ -160,7 +161,7 @@ public final class ModConfigCommand {
     }
 
     private static int setCasinoRecipes(CommandContext<CommandSourceStack> context) {
-        boolean enabled = BoolArgumentType.getBool(context, "enabled");
+        boolean enabled = BooleanArgument.getBool(context, "enabled");
         ModConfig.setCasinoRecipesEnabled(enabled);
         CasinoRecipeControl.reloadServerResources(context.getSource().getServer());
 

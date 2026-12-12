@@ -56,7 +56,7 @@ public abstract class FoodDataMixin {
         }
 
         boolean naturalRegen = level.getGameRules().get(GameRules.NATURAL_HEALTH_REGENERATION);
-        if (naturalRegen && this.saturationLevel > 0.0F && player.isHurt() && this.foodLevel >= 20) {
+        if (naturalRegen && this.saturationLevel > 0.0F && player.canHealNaturally() && this.foodLevel >= 20) {
             // 原版快速生命恢复（消耗饱和度）
             this.tickTimer++;
             if (this.tickTimer >= 10) {
@@ -65,7 +65,7 @@ public abstract class FoodDataMixin {
                 this.addExhaustion(saturationSpent);
                 this.tickTimer = 0;
             }
-        } else if (naturalRegen && this.foodLevel >= 14 && player.isHurt()) {
+        } else if (naturalRegen && this.foodLevel >= 14 && player.canHealNaturally()) {
             // 代谢附魔生效：饥饿值 >= 14 即可触发自然慢速恢复，间隔由 80 ticks 缩短为 72/64/56 ticks (3.6/3.2/2.8s)
             this.tickTimer++;
             int threshold = 80 - 8 * levelEnch;

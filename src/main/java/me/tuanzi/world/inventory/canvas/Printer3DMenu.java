@@ -36,7 +36,7 @@ public class Printer3DMenu extends AbstractContainerMenu {
         container.startOpen(playerInventory.player);
 
         // Slot 0: 画布输入（打印期间锁定不可更换/取出）
-        this.addSlot(new Slot(container, Printer3DBlockEntity.SLOT_CANVAS, 16, 22) {
+        this.addSlot(new Slot(container, Printer3DBlockEntity.SLOT_CANVAS, 16, 22, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return !isPrinting() && stack.is(ModItems.CANVAS);
@@ -54,7 +54,7 @@ public class Printer3DMenu extends AbstractContainerMenu {
         });
 
         // Slot 1: 打印原料输入
-        this.addSlot(new Slot(container, Printer3DBlockEntity.SLOT_MATERIAL, 52, 22) {
+        this.addSlot(new Slot(container, Printer3DBlockEntity.SLOT_MATERIAL, 52, 22, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModItems.PRINT_MATERIAL);
@@ -62,7 +62,7 @@ public class Printer3DMenu extends AbstractContainerMenu {
         });
 
         // Slot 2: 输出槽
-        this.addSlot(new Slot(container, Printer3DBlockEntity.SLOT_OUTPUT, 140, 22) {
+        this.addSlot(new Slot(container, Printer3DBlockEntity.SLOT_OUTPUT, 140, 22, Slot.Section.RESULT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -71,11 +71,11 @@ public class Printer3DMenu extends AbstractContainerMenu {
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 96 + row * 18));
+                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 96 + row * 18, Slot.Section.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 154));
+            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 154, Slot.Section.HOTBAR));
         }
 
         this.addDataSlots(data);

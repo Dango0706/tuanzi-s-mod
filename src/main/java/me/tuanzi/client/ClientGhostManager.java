@@ -10,7 +10,7 @@ import me.tuanzi.util.LitematicaParser;
 import me.tuanzi.util.ModLog;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -376,7 +376,7 @@ public class ClientGhostManager {
         }
     }
 
-    public static void renderWorldGhosts(LevelRenderContext context) {
+    public static void renderWorldGhosts(LevelSubmitContext context) {
         if (isHidden || basePos == null || chunkedMesh == null || chunkedMesh.isEmpty()) {
             return;
         }

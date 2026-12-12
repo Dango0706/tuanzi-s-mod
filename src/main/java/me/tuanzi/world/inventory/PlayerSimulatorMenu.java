@@ -25,20 +25,20 @@ public class PlayerSimulatorMenu extends AbstractContainerMenu {
         // 3x3 模拟快捷栏格子
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 3; j++) {
-                this.addSlot(new Slot(container, j + i * 3, 62 + j * 18, 17 + i * 18));
+                this.addSlot(new Slot(container, j + i * 3, 62 + j * 18, 17 + i * 18, Slot.Section.CONTAINER));
             }
         }
 
         // 玩家背包（3行 x 9列）
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 9; j++) {
-                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
+                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18, Slot.Section.INVENTORY));
             }
         }
 
         // 玩家快捷栏（1行 x 9列）
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
+            this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142, Slot.Section.HOTBAR));
         }
     }
 

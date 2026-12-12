@@ -7,6 +7,11 @@
   "mixins": [
     "AbstractContainerScreenMixin",
     "AnvilScreenMixin",
+    "CagedVillagerClientMixin",
+    "CagedVillagerEntityRenderDispatcherMixin",
+    "CagedVillagerLivingRendererMixin",
+    "CagedVillagerRendererMixin",
+    "CagedVillagerRenderStateMixin",
     "ClientLevelGhostDirtyMixin",
     "EnchantmentScreenMixin",
     "EntityClientGlowingMixin",

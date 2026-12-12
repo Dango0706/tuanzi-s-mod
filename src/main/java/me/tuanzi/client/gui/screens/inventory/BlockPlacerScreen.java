@@ -5,10 +5,10 @@ import me.tuanzi.network.BlockPlacerActionPacket;
 import me.tuanzi.world.inventory.BlockPlacerMenu;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -116,22 +116,22 @@ public class BlockPlacerScreen extends AbstractContainerScreen<BlockPlacerMenu> 
     }
 
     @Override
-    public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
+    public void extractBackground(final GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int x = this.leftPos;
         int y = this.topPos;
 
         // 1. 绘制原版容器框体，并清除上半部默认 3x3 底纹避免错位
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
         graphics.fill(x + 7, y + 15, x + 169, y + 71, 0xFFC6C6C6);
 
         // 2. 绘制过滤槽原版槽位底框 (12, 17 -> 11, 16)
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 11, y + 16, 18, 18);
+        graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x + 11, y + 16, 18, 18);
 
         // 3. 绘制 3x3 库存槽原版槽位底框 (114, 17 -> 113, 16)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 113 + col * 18, y + 16 + row * 18, 18, 18);
+                graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x + 113 + col * 18, y + 16 + row * 18, 18, 18);
             }
         }
 
@@ -148,7 +148,7 @@ public class BlockPlacerScreen extends AbstractContainerScreen<BlockPlacerMenu> 
     }
 
     @Override
-    protected void extractLabels(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
+    protected void extractLabels(final GuiGraphicsExtractor graphics) {
         graphics.text(this.font, this.title, this.titleLabelX, this.titleLabelY, LABEL_COLOR, false);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, LABEL_COLOR, false);
 

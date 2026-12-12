@@ -771,7 +771,7 @@ public class ModModelProvider extends FabricModelProvider {
                     net.minecraft.client.data.models.model.ItemModelUtils.tintedModel(
                             elevatorBlockModelId,
                             net.minecraft.client.data.models.model.ItemModelUtils.constantTint(
-                                    net.minecraft.util.ARGB.opaque(entry.getKey().getTextureDiffuseColor())
+                                    net.minecraft.util.ARGB.opaque(net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(entry.getKey()))
                             )
                     )
             );

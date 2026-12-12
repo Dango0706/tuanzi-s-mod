@@ -27,7 +27,7 @@ public class BlueprintTableMenu extends AbstractContainerMenu {
         this.addDataSlots(data);
 
         // Slot 0: 结构蓝图槽（用于导出）- (X=62, Y=35)
-        this.addSlot(new Slot(container, 0, 62, 35) {
+        this.addSlot(new Slot(container, 0, 62, 35, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModItems.STRUCTURE_BLUEPRINT);
@@ -35,7 +35,7 @@ public class BlueprintTableMenu extends AbstractContainerMenu {
         });
 
         // Slot 1: 空白蓝图槽（用于导入记录）- (X=98, Y=35)
-        this.addSlot(new Slot(container, 1, 98, 35) {
+        this.addSlot(new Slot(container, 1, 98, 35, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModItems.BLANK_BLUEPRINT);
@@ -45,11 +45,11 @@ public class BlueprintTableMenu extends AbstractContainerMenu {
         // 玩家背包与快捷栏
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 9; j++) {
-                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
+                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18, Slot.Section.INVENTORY));
             }
         }
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
+            this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142, Slot.Section.HOTBAR));
         }
     }
 

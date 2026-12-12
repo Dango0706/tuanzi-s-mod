@@ -204,13 +204,7 @@ public class CinderBlazeRodPartEntity extends Entity implements GeoEntity {
         this.zOld = z;
     }
 
-    @Override
-    protected void lerpPositionAndRotationStep(
-            int stepsToTarget, double targetX, double targetY, double targetZ, double targetYRot, double targetXRot
-    ) {
-        // 服务端权威同步：客户端接收网络包后立即 0 延迟更新目标坐标与偏航角，杜绝原版插值滞后拉扯
-        this.updatePositionAndRotation(targetX, targetY, targetZ, (float) targetYRot);
-    }
+    // MC 26.4 中 Entity 默认采用 InterpolationHandler.NO_OP（服务端权威无插值同步），无需再覆写 lerpPositionAndRotationStep
 
     @Override
     public void tick() {

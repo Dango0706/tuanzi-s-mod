@@ -8,6 +8,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -18,7 +19,6 @@ import net.minecraft.client.gui.components.tabs.GridLayoutTab;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -58,7 +58,7 @@ public final class CasinoStatisticsTab extends GridLayoutTab {
     private ScreenRectangle lastRect;
 
     public CasinoStatisticsTab(Minecraft minecraft, Font font, int screenWidth, int contentHeight, int headerHeight) {
-        super(TITLE);
+        super();
         this.minecraft = minecraft;
         this.font = font;
 
@@ -269,7 +269,7 @@ public final class CasinoStatisticsTab extends GridLayoutTab {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
                 int left = this.getContentX();
                 int right = this.getContentRight();
                 int top = this.getContentY();
@@ -299,7 +299,7 @@ public final class CasinoStatisticsTab extends GridLayoutTab {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
                 int y = this.getContentYMiddle() - 4;
                 graphics.text(CasinoStatisticsTab.this.font, this.text, this.getContentX() + 2, y, 0xFFFFD966);
             }
@@ -324,7 +324,7 @@ public final class CasinoStatisticsTab extends GridLayoutTab {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
                 int y = this.getContentYMiddle() - 4;
                 int x = this.getContentXMiddle() - CasinoStatisticsTab.this.font.width(this.text) / 2;
                 graphics.text(CasinoStatisticsTab.this.font, this.text, x, y, 0xFFAAAAAA);
@@ -368,16 +368,16 @@ public final class CasinoStatisticsTab extends GridLayoutTab {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
                 int left = this.getContentX();
                 int top = this.getContentY();
                 int right = this.getContentRight();
                 if (hovered) {
                     graphics.fill(left, top, right, top + this.getContentHeight(), 0x33FFFFFF);
                 }
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, left, top, 18, 18);
+                graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, left, top, 18, 18);
                 this.iconWidget.setPosition(left, top);
-                this.iconWidget.extractRenderState(graphics, mouseX, mouseY, a);
+                this.iconWidget.extractRenderState(graphics);
 
                 int textY = this.getContentYMiddle() - 4;
                 int nameColor = this.stats.gamesPlayed() > 0L ? 0xFFFFFFFF : 0xFF888888;
@@ -428,7 +428,7 @@ public final class CasinoStatisticsTab extends GridLayoutTab {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
                 int left = this.getContentX();
                 int right = this.getContentRight();
                 int top = this.getContentY();
@@ -437,7 +437,7 @@ public final class CasinoStatisticsTab extends GridLayoutTab {
                     int colRight = right - (3 - i) * 50 - 2;
                     Button btn = this.sortButtons.get(i);
                     btn.setPosition(colRight - 48, top + 1);
-                    btn.extractRenderState(graphics, mouseX, mouseY, a);
+                    btn.extractRenderState(graphics);
                 }
             }
 
@@ -467,7 +467,7 @@ public final class CasinoStatisticsTab extends GridLayoutTab {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
                 int left = this.getContentX();
                 int top = this.getContentY();
                 int right = this.getContentRight();
@@ -475,9 +475,9 @@ public final class CasinoStatisticsTab extends GridLayoutTab {
                 int rowBg = (index % 2 == 0) ? 0x18FFFFFF : 0x08000000;
                 graphics.fill(left, top, right, top + this.getContentHeight(), rowBg);
 
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, left, top, 18, 18);
+                graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, left, top, 18, 18);
                 this.itemWidget.setPosition(left, top);
-                this.itemWidget.extractRenderState(graphics, mouseX, mouseY, a);
+                this.itemWidget.extractRenderState(graphics);
 
                 int textY = this.getContentYMiddle() - 4;
                 int maxNameWidth = Math.max(40, (right - 205) - (left + 22));

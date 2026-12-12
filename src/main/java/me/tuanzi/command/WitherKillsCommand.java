@@ -1,14 +1,15 @@
 package me.tuanzi.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import me.tuanzi.util.ModLog;
 import me.tuanzi.util.WitherKillManager;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -18,32 +19,32 @@ public class WitherKillsCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("witherkills")
-                .requires(source -> true)
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ALL))
                 .executes(WitherKillsCommand::querySelf)
                 .then(Commands.literal("query")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(WitherKillsCommand::queryOthers)
                         )
                 )
                 .then(Commands.literal("add")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("amount", IntegerArgument.integer(1))
                                         .executes(WitherKillsCommand::addKills)
                                 )
                         )
                 )
                 .then(Commands.literal("set")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("amount", IntegerArgument.integer(0))
                                         .executes(WitherKillsCommand::setKills)
                                 )
                         )
                 )
                 .then(Commands.literal("reset")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(WitherKillsCommand::resetKills)
                         )
@@ -101,7 +102,7 @@ public class WitherKillsCommand {
     private static int addKills(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
-        int amount = IntegerArgumentType.getInteger(context, "amount");
+        int amount = IntegerArgument.getInteger(context, "amount");
 
         for (ServerPlayer target : targets) {
             int newKills = WitherKillManager.addKills(target, amount);
@@ -119,7 +120,7 @@ public class WitherKillsCommand {
     private static int setKills(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
-        int amount = IntegerArgumentType.getInteger(context, "amount");
+        int amount = IntegerArgument.getInteger(context, "amount");
 
         for (ServerPlayer target : targets) {
             WitherKillManager.setKills(target, amount);

@@ -81,18 +81,40 @@ public class SoulMerchantStationBlockEntity extends BlockEntity {
                 be.setChanged();
             }
 
-            // 2. 如果找到了世界实体，我们每 tick 都强行将其状态锁定在光笼正中心，并将其朝向固定在 yaw 上！
+            // 2. 稳态漂移守卫：仅当坐标、朝向、速度或属性发生偏离时才重设，避免每 tick 重复触发同步包与位置重算
             if (villager != null) {
-                villager.snapTo(pos.getX() + 0.5, pos.getY() + 0.33, pos.getZ() + 0.5, be.villagerYaw, 0.0f);
-                villager.setYRot(be.villagerYaw);
-                villager.setYHeadRot(be.villagerYaw);
-                villager.setYBodyRot(be.villagerYaw);
-                villager.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-
-                villager.setNoAi(true);
-                villager.setPermanentlyInvulnerable(true);
-                villager.setSilent(true);
-                villager.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(0.25);
+                double targetX = pos.getX() + 0.5;
+                double targetY = pos.getY() + 0.33;
+                double targetZ = pos.getZ() + 0.5;
+                if (Math.abs(villager.getX() - targetX) > 1.0e-4
+                        || Math.abs(villager.getY() - targetY) > 1.0e-4
+                        || Math.abs(villager.getZ() - targetZ) > 1.0e-4
+                        || Math.abs(villager.getYRot() - be.villagerYaw) > 0.01f
+                        || Math.abs(villager.getXRot()) > 0.01f) {
+                    villager.snapTo(targetX, targetY, targetZ, be.villagerYaw, 0.0f);
+                }
+                if (Math.abs(villager.getYHeadRot() - be.villagerYaw) > 0.01f) {
+                    villager.setYHeadRot(be.villagerYaw);
+                }
+                if (Math.abs(villager.yBodyRot - be.villagerYaw) > 0.01f) {
+                    villager.setYBodyRot(be.villagerYaw);
+                }
+                if (villager.getDeltaMovement().lengthSqr() > 1.0e-8) {
+                    villager.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                }
+                if (!villager.isNoAi()) {
+                    villager.setNoAi(true);
+                }
+                if (!villager.isPermanentlyInvulnerable()) {
+                    villager.setPermanentlyInvulnerable(true);
+                }
+                if (!villager.isSilent()) {
+                    villager.setSilent(true);
+                }
+                var scaleAttr = villager.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+                if (scaleAttr != null && Math.abs(scaleAttr.getBaseValue() - 0.25) > 1.0e-4) {
+                    scaleAttr.setBaseValue(0.25);
+                }
 
                 be.cachedVillager = villager; // 让 getOrCreateVillager 始终关联此活体实体，支持右键直接打开交易
             }
@@ -406,7 +428,7 @@ public class SoulMerchantStationBlockEntity extends BlockEntity {
         }
         this.setChanged();
         if (this.level != null) {
-            this.level.playSound(null, this.worldPosition, SoundEvents.SPAWNER_PLACE, SoundSource.BLOCKS, 0.7f, 1.2f);
+            this.level.playSound(null, this.worldPosition, SoundEvents.SPAWNER.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 0.7f, 1.2f);
         }
     }
 

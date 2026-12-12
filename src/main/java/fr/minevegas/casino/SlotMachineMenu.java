@@ -33,7 +33,7 @@ public final class SlotMachineMenu extends AbstractContainerMenu {
       this.faces = faces;
 
       for(int i = 0; i < 1; ++i) {
-         this.addSlot(new Slot(bets, i, BET_X[i], 96) {
+         this.addSlot(new Slot(bets, i, BET_X[i], 96, Slot.Section.INPUT) {
             {
                Objects.requireNonNull(SlotMachineMenu.this);
             }

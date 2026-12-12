@@ -2,7 +2,6 @@ package me.tuanzi.client.gui.screens.inventory;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import me.tuanzi.block.cannon.BlueprintBuildPlanner;
 import me.tuanzi.block.cannon.BlueprintColorMaterialHelper;
 import me.tuanzi.client.ClientGhostManager;
@@ -17,12 +16,12 @@ import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.core.BlockPos;
@@ -345,8 +344,8 @@ public class BlueprintInspectorScreen extends Screen {
             searchBox.setVisible(!sidebarCollapsed);
             if (sidebarCollapsed) searchBox.setFocused(false);
         }
-        if (sortButton != null) sortButton.visible = !sidebarCollapsed;
-        if (resetFilterButton != null) resetFilterButton.visible = !sidebarCollapsed;
+        if (sortButton != null) sortButton.setVisible(!sidebarCollapsed);
+        if (resetFilterButton != null) resetFilterButton.setVisible(!sidebarCollapsed);
 
         int bY = this.height - 20;
         if (layerMinusButton != null) layerMinusButton.setPosition(6, bY);
@@ -371,7 +370,7 @@ public class BlueprintInspectorScreen extends Screen {
             btn.setPosition(presetStartX + i * presetStep, bY);
             btn.setWidth(presetW);
             btn.setMessage(Component.literal(compact ? compactPresetNames[i] : fullPresetNames[i]));
-            btn.visible = (presetStartX + (i + 1) * presetStep - 2) <= (viewportW - 4);
+            btn.setVisible((presetStartX + (i + 1) * presetStep - 2) <= (viewportW - 4));
         }
 
         if (compassButton != null) {
@@ -380,8 +379,8 @@ public class BlueprintInspectorScreen extends Screen {
                     BlueprintPreviewMath.COMPASS_CENTER_X - compHalf,
                     BlueprintPreviewMath.getCompassCenterY(this.height) - compHalf
             );
-            compassButton.visible = (BlueprintPreviewMath.COMPASS_CENTER_X + compHalf) < viewportW
-                    && BlueprintPreviewMath.getCompassCenterY(this.height) - compHalf > TOP_BAR_HEIGHT;
+            compassButton.setVisible((BlueprintPreviewMath.COMPASS_CENTER_X + compHalf) < viewportW
+                    && BlueprintPreviewMath.getCompassCenterY(this.height) - compHalf > TOP_BAR_HEIGHT);
         }
     }
 
@@ -721,7 +720,9 @@ public class BlueprintInspectorScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
+    public void extractBackground(final GuiGraphicsExtractor graphics) {
+        final int mouseX = graphics.mouseX();
+        final int mouseY = graphics.mouseY();
         // 1. 深色 Studio 画布底色
         graphics.fill(0, 0, this.width, this.height, 0xFF12131A);
         frameOverlayLabels.clear();
@@ -753,9 +754,11 @@ public class BlueprintInspectorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
         // 1. 渲染所有可交互按钮与搜索框（处于独立前景 Stratum）
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.extractRenderState(graphics);
+        final int mouseX = graphics.mouseX();
+        final int mouseY = graphics.mouseY();
 
         int viewportW = sidebarCollapsed ? this.width : (this.width - SIDEBAR_WIDTH);
         boolean compact = viewportW < 360;
@@ -1136,7 +1139,7 @@ public class BlueprintInspectorScreen extends Screen {
 
         ColoredQuadBatchRenderState toRenderState(Matrix3x2fc pose, @Nullable ScreenRectangle scissor, @Nullable ScreenRectangle bounds) {
             return new ColoredQuadBatchRenderState(
-                    RenderPipelines.GUI,
+                    GuiPipeline.DEFAULT,
                     TextureSetup.noTexture(),
                     pose,
                     Arrays.copyOf(coords, count * 8),
@@ -1154,13 +1157,13 @@ public class BlueprintInspectorScreen extends Screen {
         }
 
         @Override
-        public void extractContents(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
+        public void extractContents(final GuiGraphicsExtractor graphics) {
             // 外观由 appendCompass 与 frameOverlayLabels 统一绘制，此处仅保留原生 Button 命中与无障碍交互
         }
     }
 
     private record ColoredQuadBatchRenderState(
-            RenderPipeline pipeline,
+            GuiPipeline pipeline,
             TextureSetup textureSetup,
             Matrix3x2fc pose,
             float[] coords,

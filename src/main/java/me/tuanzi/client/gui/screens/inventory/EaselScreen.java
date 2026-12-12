@@ -8,9 +8,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -104,12 +104,12 @@ public class EaselScreen extends AbstractContainerScreen<EaselMenu> {
         boolean corrupted = meta != null && meta.corrupted();
 
         if (select2dBtn != null) {
-            select2dBtn.visible = hasCanvas && unset && !corrupted;
-            select2dBtn.active = select2dBtn.visible;
+            select2dBtn.setVisible(hasCanvas && unset && !corrupted);
+            select2dBtn.active = select2dBtn.isVisible();
         }
         if (select3dBtn != null) {
-            select3dBtn.visible = hasCanvas && unset && !corrupted;
-            select3dBtn.active = select3dBtn.visible && meta.size() <= CanvasType.MAX_SIZE_3D;
+            select3dBtn.setVisible(hasCanvas && unset && !corrupted);
+            select3dBtn.active = select3dBtn.isVisible() && meta.size() <= CanvasType.MAX_SIZE_3D;
         }
         if (enterEditBtn != null) {
             enterEditBtn.active = hasCanvas && !unset;
@@ -126,10 +126,10 @@ public class EaselScreen extends AbstractContainerScreen<EaselMenu> {
             }
         }
         if (resetBtn != null) {
-            resetBtn.visible = hasCanvas && corrupted;
+            resetBtn.setVisible(hasCanvas && corrupted);
         }
         if (exportBtn != null) {
-            exportBtn.visible = hasCanvas && corrupted;
+            exportBtn.setVisible(hasCanvas && corrupted);
         }
     }
 
@@ -145,30 +145,30 @@ public class EaselScreen extends AbstractContainerScreen<EaselMenu> {
     static void drawPlayerInventorySlots(GuiGraphicsExtractor graphics, int leftPos, int topPos, int invY) {
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE,
+                graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE,
                         leftPos + 7 + col * 18, topPos + invY - 1 + row * 18, 18, 18);
             }
         }
         for (int col = 0; col < 9; col++) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE,
+            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE,
                     leftPos + 7 + col * 18, topPos + invY + 57, 18, 18);
         }
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int x = this.leftPos;
         int y = this.topPos;
         drawContainerPanel(graphics, x, y, this.imageWidth, this.imageHeight);
         // 画布槽位底框 (14, 24 -> 13, 23)
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 13, y + 23, 18, 18);
+        graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x + 13, y + 23, 18, 18);
         drawPlayerInventorySlots(graphics, x, y, 96);
         updateButtonStates();
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(this.font, this.title, this.titleLabelX, this.titleLabelY, LABEL_COLOR, false);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, LABEL_COLOR, false);
 

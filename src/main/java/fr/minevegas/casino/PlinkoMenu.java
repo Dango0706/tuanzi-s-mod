@@ -29,7 +29,7 @@ public final class PlinkoMenu extends AbstractContainerMenu {
       this.bets = bets;
 
       for(int i = 0; i < 3; ++i) {
-         this.addSlot(new Slot(bets, i, BET_X[i], BET_Y[i]) {
+         this.addSlot(new Slot(bets, i, BET_X[i], BET_Y[i], Slot.Section.INPUT) {
             {
                Objects.requireNonNull(PlinkoMenu.this);
             }

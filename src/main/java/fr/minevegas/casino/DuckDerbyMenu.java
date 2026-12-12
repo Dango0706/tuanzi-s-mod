@@ -1,7 +1,8 @@
 package fr.minevegas.casino;
 
+import java.util.Collection;
 import java.util.Objects;
-import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -26,7 +27,7 @@ public final class DuckDerbyMenu extends AbstractContainerMenu {
    private boolean returned;
    private boolean escrowView;
    private String lastLobby;
-   private Set<Slot> screenDrag;
+   private Supplier<Collection<Slot>> screenDrag;
 
    public DuckDerbyMenu(int id, Inventory inventory) {
       this(id, inventory, (DuckDerbyBlockEntity)null, new SimpleContainer(12));
@@ -42,7 +43,7 @@ public final class DuckDerbyMenu extends AbstractContainerMenu {
       this.bets = bets;
 
       for(int i = 0; i < 12; ++i) {
-         this.addSlot(new Slot(bets, i, BET_X[i % 4], BET_Y[i / 4]) {
+         this.addSlot(new Slot(bets, i, BET_X[i % 4], BET_Y[i / 4], Slot.Section.INPUT) {
             {
                Objects.requireNonNull(DuckDerbyMenu.this);
             }
@@ -151,13 +152,13 @@ public final class DuckDerbyMenu extends AbstractContainerMenu {
       return lane == -1 || lane == slot % 4;
    }
 
-   public void followDrag(Set<Slot> slots) {
+   public void followDrag(Supplier<Collection<Slot>> slots) {
       this.screenDrag = slots;
    }
 
    public boolean canDragTo(Slot slot) {
       if (this.screenDrag != null && slot.container == this.bets) {
-         for(Slot s : this.screenDrag) {
+         for(Slot s : this.screenDrag.get()) {
             if (s.container == this.bets && s.getContainerSlot() % 4 != slot.getContainerSlot() % 4) {
                return false;
             }

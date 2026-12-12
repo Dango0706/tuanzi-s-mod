@@ -5,9 +5,9 @@ import me.tuanzi.world.inventory.BlueprintCannonMenu;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -73,13 +73,13 @@ public class BlueprintCannonScreen extends AbstractContainerScreen<BlueprintCann
     }
 
     @Override
-    public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
+    public void extractBackground(final GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int x = this.leftPos;
         int y = this.topPos;
 
         // 绘制原版 dispenser 框体
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0.0F, 0.0F, 176, 166, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, 0.0F, 0.0F, 176, 166, 256, 256);
         // 增高区域绘制灰色底板
         graphics.fill(x, y + 166, x + 176, y + 186, 0xFFC6C6C6);
         graphics.fill(x, y + 166, x + 1, y + 186, 0xFFFFFFFF); // 左边高亮线
@@ -179,7 +179,7 @@ public class BlueprintCannonScreen extends AbstractContainerScreen<BlueprintCann
     }
 
     @Override
-    protected void extractLabels(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
+    protected void extractLabels(final GuiGraphicsExtractor graphics) {
         // 统一在 extractBackground 中以 100% 稳定的绝对坐标绘制标题与背包名称
     }
 }

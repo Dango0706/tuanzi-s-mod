@@ -70,8 +70,8 @@ public record ScavengerContainerDef(
     );
 
     public ScavengerContainerDef {
-        columns = Mth.clamp(columns, 1, 12);
-        rows = Mth.clamp(rows, 1, 64);
+        columns = Math.clamp(columns, 1, 12);
+        rows = Math.clamp(rows, 1, 64);
         containerTags = (containerTags == null || containerTags.isEmpty())
                 ? List.of("general")
                 : List.copyOf(containerTags);
@@ -175,9 +175,9 @@ public record ScavengerContainerDef(
         );
 
         public LootGenerationRule {
-            minRolls = Mth.clamp(minRolls, 0, 64);
-            maxRolls = Math.max(minRolls, Mth.clamp(maxRolls, 0, 64));
-            maxFillRatio = Mth.clamp(maxFillRatio, 0.0f, 1.0f);
+            minRolls = Math.clamp(minRolls, 0, 64);
+            maxRolls = Math.max(minRolls, Math.clamp(maxRolls, 0, 64));
+            maxFillRatio = Math.clamp(maxFillRatio, 0.0f, 1.0f);
             EnumMap<ScavengerRarity, Float> normalized = new EnumMap<>(ScavengerRarity.class);
             for (ScavengerRarity rarity : ScavengerRarity.values()) {
                 float mod = rarityWeightModifiers != null && rarityWeightModifiers.containsKey(rarity)

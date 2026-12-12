@@ -1421,13 +1421,8 @@ public class BlueprintBuildPlanner {
         }
 
         @Override
-        public BiomeManager getBiomeManager() {
-            return delegate != null ? delegate.getBiomeManager() : null;
-        }
-
-        @Override
-        public Holder<Biome> getUncachedNoiseBiome(int quartX, int quartY, int quartZ) {
-            return delegate != null ? delegate.getUncachedNoiseBiome(quartX, quartY, quartZ) : null;
+        public Holder<Biome> getUncachedBiome(int quartX, int quartY, int quartZ) {
+            return delegate != null ? delegate.getUncachedBiome(quartX, quartY, quartZ) : null;
         }
 
         @Override

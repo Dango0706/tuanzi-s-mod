@@ -54,7 +54,7 @@ public class ScavengerTacticalMenu extends AbstractContainerMenu {
         int hotbarY = 196;
         int hotbarX = 12;
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new Slot(playerInventory, i, hotbarX + i * 18, hotbarY));
+            this.addSlot(new Slot(playerInventory, i, hotbarX + i * 18, hotbarY, Slot.Section.HOTBAR));
         }
 
         // 服务端开启逐刻搜刮会话

@@ -150,10 +150,10 @@ public class TravelersNotebookBookScreen extends Screen {
         for (int i = 0; i < 5; i++) {
             int runeIdx = startIdx + i;
             if (runeIdx < runes.size()) {
-                this.runeButtons[i].visible = true;
+                this.runeButtons[i].setVisible(true);
                 this.runeButtons[i].active = true;
             } else {
-                this.runeButtons[i].visible = false;
+                this.runeButtons[i].setVisible(false);
                 this.runeButtons[i].active = false;
             }
         }
@@ -177,8 +177,8 @@ public class TravelersNotebookBookScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         int x = (this.width - 320) / 2;
         int y = (this.height - 170) / 2;
@@ -301,14 +301,14 @@ public class TravelersNotebookBookScreen extends Screen {
         }
 
         @Override
-        public void extractContents(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
+        public void extractContents(final GuiGraphicsExtractor graphics) {
             int startIdx = currentPage * ITEMS_PER_PAGE;
             int runeIdx = startIdx + indexOnPage;
             if (runeIdx >= runes.size()) {
                 return;
             }
             RuneInfo rune = runes.get(runeIdx);
-            boolean hovered = this.isHoveredOrFocused();
+            boolean hovered = this.isHighlighted();
             boolean isSelected = selectedRune == rune;
 
             // Hover 或者被选中时，渲染淡淡的半透明发光底色
@@ -344,10 +344,10 @@ public class TravelersNotebookBookScreen extends Screen {
         }
 
         @Override
-        public void extractContents(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
-            if (!this.visible) return;
+        public void extractContents(final GuiGraphicsExtractor graphics) {
+            if (!this.isVisible()) return;
 
-            boolean hovered = this.isHoveredOrFocused();
+            boolean hovered = this.isHighlighted();
             boolean active = this.active;
 
             // 1. 绘制底色

@@ -48,7 +48,7 @@ public class GoldenPocketMenu extends AbstractContainerMenu {
         for (int r = 0; r < ROWS; r++) {
             for (int c = 0; c < COLUMNS; c++) {
                 int slotIndex = c + r * COLUMNS;
-                this.addSlot(new Slot(container, slotIndex, 8 + c * 18, 18 + r * 18) {
+                this.addSlot(new Slot(container, slotIndex, 8 + c * 18, 18 + r * 18, Slot.Section.CONTAINER) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return !GoldenPocketItem.isForbiddenInPocket(stack);
@@ -63,7 +63,7 @@ public class GoldenPocketMenu extends AbstractContainerMenu {
             for (int c = 0; c < 9; c++) {
                 int invIndex = c + r * 9 + 9;
                 if (invIndex == this.blockedSlot) {
-                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, playerInvY + r * 18) {
+                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, playerInvY + r * 18, Slot.Section.INVENTORY) {
                         @Override
                         public boolean mayPickup(Player player) {
                             return false;
@@ -75,7 +75,7 @@ public class GoldenPocketMenu extends AbstractContainerMenu {
                         }
                     });
                 } else {
-                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, playerInvY + r * 18));
+                    this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, playerInvY + r * 18, Slot.Section.INVENTORY));
                 }
             }
         }
@@ -85,7 +85,7 @@ public class GoldenPocketMenu extends AbstractContainerMenu {
         for (int c = 0; c < 9; c++) {
             int invIndex = c;
             if (invIndex == this.blockedSlot) {
-                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, hotbarY) {
+                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, hotbarY, Slot.Section.HOTBAR) {
                     @Override
                     public boolean mayPickup(Player player) {
                         return false;
@@ -97,7 +97,7 @@ public class GoldenPocketMenu extends AbstractContainerMenu {
                     }
                 });
             } else {
-                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, hotbarY));
+                this.addSlot(new Slot(playerInventory, invIndex, 8 + c * 18, hotbarY, Slot.Section.HOTBAR));
             }
         }
 

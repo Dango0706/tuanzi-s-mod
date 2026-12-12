@@ -4,15 +4,18 @@ import fr.minevegas.casino.platform.CasinoPlatform;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import com.google.common.collect.ImmutableSet;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
 import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -32,7 +35,12 @@ public final class FabricPlatform implements CasinoPlatform {
    }
 
    public PoiType registerPoi(Identifier id, int maxTickets, int validRange, Block block) {
-      return PoiHelper.register(id, maxTickets, validRange, block);
+      return PoiTypes.register(
+            ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, id),
+            ImmutableSet.copyOf(block.getStateDefinition().getPossibleStates()),
+            maxTickets,
+            validRange
+      ).value();
    }
 
    public CreativeModeTab creativeTab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemLike>> items) {

@@ -5,7 +5,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -95,7 +95,7 @@ public class CinderHeatHud {
 
             int vignetteColor = ARGB.colorFromFloat(baseAlpha, 0.2F, 0.6F, 0.05F);
             graphics.blit(
-                    RenderPipelines.VIGNETTE,
+                    GuiPipeline.VIGNETTE,
                     Identifier.withDefaultNamespace("textures/misc/vignette.png"),
                     0, 0, 0.0F, 0.0F,
                     screenWidth, screenHeight,
@@ -121,7 +121,7 @@ public class CinderHeatHud {
         graphics.fill(mark80X, barY - 1, mark80X + 1, barY + barHeight + 1, 0xFF8A2510);
 
         // 填充进度条
-        int fillWidth = (int) (barWidth * (Mth.clamp(displayHeat, 0.0F, 100.0F) / 100.0F));
+        int fillWidth = (int) (barWidth * (Math.clamp(displayHeat, 0.0F, 100.0F) / 100.0F));
         if (fillWidth > 0) {
             int fillColor;
             if (clientHeat < 50) {

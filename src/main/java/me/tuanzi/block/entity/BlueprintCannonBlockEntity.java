@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
@@ -151,7 +152,7 @@ public class BlueprintCannonBlockEntity extends BlockEntity implements MenuProvi
         double yaw = Mth.atan2(diffX, diffZ) / Math.PI * 180.0;
         float distance = Mth.sqrt((float) (diffX * diffX + diffZ * diffZ));
         double targetPitch = Math.toDegrees(Math.atan2(diff.y() + distance * 0.35, distance));
-        double pitch = Mth.clamp(targetPitch, 10.0, 75.0);
+        double pitch = Math.clamp(targetPitch, 10.0, 75.0);
         return new double[]{yaw, pitch};
     }
 
@@ -1879,11 +1880,15 @@ public class BlueprintCannonBlockEntity extends BlockEntity implements MenuProvi
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
+        HolderLookup.Provider lookup = registries instanceof HolderLookup.Provider p
+                ? p
+                : (this.level != null ? this.level.registryAccess()
+                : net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
         ListTag tagFlyingBlocks = new ListTag();
         for (LaunchedItem b : this.flyingBlocks) {
-            tagFlyingBlocks.add(b.serializeNBT(registries));
+            tagFlyingBlocks.add(b.serializeNBT(lookup));
         }
         tag.put("FlyingBlocks", tagFlyingBlocks);
         if (this.currentTarget != null) {

@@ -155,17 +155,17 @@ public class UpdateConfirmScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (this.maxScrollAmount > 0) {
             // 支持滚轮上下拖拽，速度为每格 12 像素
-            this.scrollAmount = Mth.clamp(this.scrollAmount - scrollY * 12.0, 0.0, this.maxScrollAmount);
+            this.scrollAmount = Math.clamp(this.scrollAmount - scrollY * 12.0, 0.0, this.maxScrollAmount);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        // 先渲染父界面，营造背景毛玻璃/遮罩的高端质感 (传入 -999, -999 以屏蔽原版主界面的按钮悬停 Hover，防止穿透)
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        // 先渲染父界面，营造背景毛玻璃/遮罩的高端质感 (屏蔽原版主界面的按钮悬停 Hover，防止穿透)
         if (this.parent != null) {
-            this.parent.extractRenderState(graphics, -999, -999, a);
+            graphics.extractWithoutMouse(() -> this.parent.extractRenderState(graphics));
         }
 
         // 渐变全屏墨黑遮罩
@@ -223,7 +223,7 @@ public class UpdateConfirmScreen extends Screen {
 
             // 绘制进度条填充
             if (progress >= 0.0) {
-                int fillWidth = Mth.clamp((int) Math.round(innerWidth * progress), 0, innerWidth);
+                int fillWidth = Math.clamp((int) Math.round(innerWidth * progress), 0, innerWidth);
                 if (fillWidth > 0) {
                     int topColor = this.isDownloaded
                             ? ARGB.color(255, 86, 224, 145)
@@ -290,7 +290,7 @@ public class UpdateConfirmScreen extends Screen {
             }
         }
 
-        super.extractRenderState(graphics, mouseX, mouseY, a);
+        super.extractRenderState(graphics);
     }
 
     @Override

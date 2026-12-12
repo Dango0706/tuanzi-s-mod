@@ -11,11 +11,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -418,7 +418,9 @@ public class BlueprintTableScreen extends AbstractContainerScreen<BlueprintTable
     }
 
     @Override
-    protected boolean hasClickedOutside(double mx, double my, int xo, int yo) {
+    protected boolean hasClickedOutside(double mx, double my) {
+        int xo = this.leftPos;
+        int yo = this.topPos;
         boolean insideMain = mx >= xo && mx < xo + this.imageWidth && my >= yo && my < yo + this.imageHeight;
         boolean insideSide = mx >= xo - this.panelWidth && mx < xo && my >= yo && my < yo + this.imageHeight;
         return !insideMain && !insideSide;
@@ -441,13 +443,13 @@ public class BlueprintTableScreen extends AbstractContainerScreen<BlueprintTable
     }
 
     @Override
-    public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
+    public void extractBackground(final GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int x = this.leftPos;
         int y = this.topPos;
 
         // 1. 绘制主 GUI 框体 (标题与物品栏标签由 AbstractContainerScreen#extractLabels 统一以不透明色绘制)
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0.0F, 0.0F, 176, 166, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, 0.0F, 0.0F, 176, 166, 256, 256);
 
         // 屏蔽 dispenser 九宫格内非活动槽
         int[][] disabledSlots = {

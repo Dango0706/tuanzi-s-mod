@@ -503,7 +503,7 @@ public abstract class LivingEntityMixin implements me.tuanzi.util.RhythmTracker,
     }
 
     @Inject(
-            method = "applyItemBlocking(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)F",
+            method = "applyItemBlocking(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Ljava/util/Optional;",
             at = @At("HEAD"),
             cancellable = true
     )
@@ -511,10 +511,10 @@ public abstract class LivingEntityMixin implements me.tuanzi.util.RhythmTracker,
             net.minecraft.server.level.ServerLevel level,
             net.minecraft.world.damagesource.DamageSource source,
             float damage,
-            CallbackInfoReturnable<Float> cir
+            CallbackInfoReturnable<java.util.Optional<Float>> cir
     ) {
         if (source instanceof me.tuanzi.util.DesperateStandDamageSource) {
-            cir.setReturnValue(0.0F);
+            cir.setReturnValue(java.util.Optional.empty());
         }
     }
 }

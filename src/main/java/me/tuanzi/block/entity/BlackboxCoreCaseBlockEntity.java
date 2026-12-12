@@ -13,6 +13,7 @@ import me.tuanzi.world.scavenger.loot.container.IScavengerLootContainer;
 import me.tuanzi.world.scavenger.loot.container.ScavengerLootContainerState;
 import me.tuanzi.world.scavenger.loot.grid.GridItemEntry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -325,10 +326,14 @@ public class BlackboxCoreCaseBlockEntity extends BlockEntity implements MenuProv
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.putBoolean("Opened", this.opened);
-        tag.put("ScavengerLootState", this.scavengerLootState.saveToTag(registries));
+        HolderLookup.Provider lookup = registries instanceof HolderLookup.Provider p
+                ? p
+                : (this.level != null ? this.level.registryAccess()
+                : net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
+        tag.put("ScavengerLootState", this.scavengerLootState.saveToTag(lookup));
         return tag;
     }
 

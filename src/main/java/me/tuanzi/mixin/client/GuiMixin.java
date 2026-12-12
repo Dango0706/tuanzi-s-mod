@@ -33,7 +33,8 @@ public abstract class GuiMixin {
     public abstract boolean isHidden();
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void tuanzis_mod$onExtractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void tuanzis_mod$onExtractRenderState(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        DeltaTracker deltaTracker = graphics.deltaTracker();
         if (this.minecraft.player == null) return;
         if (this.isHidden()) return;
 
@@ -77,7 +78,7 @@ public abstract class GuiMixin {
                 if (healthPercent < 0.30f) {
                     // 当血量低于30%时浮现血丝，低于5%时达到最大值
                     float t = (0.30f - healthPercent) / (0.30f - 0.05f);
-                    t = net.minecraft.util.Mth.clamp(t, 0.0f, 1.0f);
+                    t = Math.clamp(t, 0.0f, 1.0f);
 
                     // 平滑插值后的最大透明度设为 0.70f，保持极佳的视觉效果而不过度遮挡视野
                     float alpha = t * 0.70f;
@@ -89,7 +90,7 @@ public abstract class GuiMixin {
 
                     // 使用专属的 VIGNETTE_LOCATION 进行全屏暗角材质渲染
                     graphics.blit(
-                            net.minecraft.client.renderer.RenderPipelines.VIGNETTE,
+                            net.minecraft.client.gui.GuiPipeline.VIGNETTE,
                             net.minecraft.resources.Identifier.withDefaultNamespace("textures/misc/vignette.png"),
                             0, 0, 0.0F, 0.0F,
                             graphics.guiWidth(), graphics.guiHeight(),

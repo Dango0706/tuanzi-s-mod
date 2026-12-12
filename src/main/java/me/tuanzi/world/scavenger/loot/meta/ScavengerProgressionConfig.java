@@ -127,7 +127,7 @@ public record ScavengerProgressionConfig(
     }
 
     public int clampWeightLevel(int level) {
-        return Mth.clamp(level, 1, this.weightProgression.maxLevel());
+        return Math.clamp(level, 1, this.weightProgression.maxLevel());
     }
 
     public float getOverweightThresholdKg(int level) {
@@ -167,7 +167,7 @@ public record ScavengerProgressionConfig(
     }
 
     public int clampStashLevel(int level) {
-        return Mth.clamp(level, 1, this.stashProgression.maxLevel());
+        return Math.clamp(level, 1, this.stashProgression.maxLevel());
     }
 
     public int getStashColumns() {
@@ -254,7 +254,7 @@ public record ScavengerProgressionConfig(
         ).apply(instance, WeightProgression::new));
 
         public WeightProgression {
-            maxLevel = Mth.clamp(maxLevel, 1, 20);
+            maxLevel = Math.clamp(maxLevel, 1, 20);
             baseOverweightKg = Math.max(1.0f, baseOverweightKg);
             baseOverloadedKg = Math.max(baseOverweightKg + 1.0f, baseOverloadedKg);
             perLevelBonusKg = Math.max(0.0f, perLevelBonusKg);
@@ -284,10 +284,10 @@ public record ScavengerProgressionConfig(
         ).apply(instance, StashProgression::new));
 
         public StashProgression {
-            maxLevel = Mth.clamp(maxLevel, 1, 20);
-            columns = Mth.clamp(columns, 1, 12);
-            baseRows = Mth.clamp(baseRows, 1, 30);
-            perLevelBonusRows = Mth.clamp(perLevelBonusRows, 1, 20);
+            maxLevel = Math.clamp(maxLevel, 1, 20);
+            columns = Math.clamp(columns, 1, 12);
+            baseRows = Math.clamp(baseRows, 1, 30);
+            perLevelBonusRows = Math.clamp(perLevelBonusRows, 1, 20);
             levelCosts = levelCosts == null ? Map.of() : copyCostMap(levelCosts);
         }
 

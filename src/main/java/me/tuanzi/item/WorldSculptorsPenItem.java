@@ -917,8 +917,9 @@ public class WorldSculptorsPenItem extends Item {
                         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
                         player.sendSystemMessage(Component.literal("§e已取消记录的第一个位置。"));
                     }
-                    level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                            net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.8F);
+                    net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK.hitSound().ifPresent(sound ->
+                            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                                    sound.value(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.8F));
                     return InteractionResult.SUCCESS;
                 }
             }

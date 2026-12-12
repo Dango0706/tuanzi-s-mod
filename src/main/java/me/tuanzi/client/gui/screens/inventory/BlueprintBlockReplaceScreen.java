@@ -324,8 +324,11 @@ public class BlueprintBlockReplaceScreen extends Screen {
             return new ItemStack(item);
         }
         Fluid fluid = block.defaultBlockState().getFluidState().getType();
-        if (fluid != Fluids.EMPTY && fluid.getBucket() != Items.AIR) {
-            return new ItemStack(fluid.getBucket());
+        if (fluid != Fluids.EMPTY) {
+            Item bucketItem = BuiltInRegistries.ITEM.getValue(fluid.getBucket());
+            if (bucketItem != null && bucketItem != Items.AIR) {
+                return new ItemStack(bucketItem);
+            }
         }
         return ItemStack.EMPTY;
     }
@@ -371,7 +374,7 @@ public class BlueprintBlockReplaceScreen extends Screen {
         for (int i = 0; i < this.tabButtons.size(); i++) {
             int tabIdx = this.tabPageOffset + i;
             Button btn = this.tabButtons.get(i);
-            btn.visible = tabIdx < this.categoryTabs.size();
+            btn.setVisible(tabIdx < this.categoryTabs.size());
         }
     }
 
@@ -564,7 +567,9 @@ public class BlueprintBlockReplaceScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // 半透明遮罩 + 居中弹窗底板
         graphics.fill(0, 0, this.width, this.height, 0xAA0A0B10);
         graphics.fill(this.panelX, this.panelY, this.panelX + this.panelW, this.panelY + this.panelH, 0xF5191C28);
@@ -616,8 +621,10 @@ public class BlueprintBlockReplaceScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
 
         // 标题与 原方块 -> 目标方块 预览文字
         graphics.text(this.font, this.title.copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), this.panelX + 10, this.panelY + 7, 0xFFFFFFFF, true);
@@ -665,7 +672,7 @@ public class BlueprintBlockReplaceScreen extends Screen {
 
         // 选项卡悬停 Tooltip
         for (Button btn : this.tabButtons) {
-            if (btn.visible && btn.isMouseOver(mouseX, mouseY) && btn instanceof TabIconButton tabBtn) {
+            if (btn.isVisible() && btn.isMouseOver(mouseX, mouseY) && btn instanceof TabIconButton tabBtn) {
                 int tabIdx = this.tabPageOffset + tabBtn.slotIndex;
                 if (tabIdx >= 0 && tabIdx < this.categoryTabs.size()) {
                     CategoryTab tab = this.categoryTabs.get(tabIdx);
@@ -732,7 +739,7 @@ public class BlueprintBlockReplaceScreen extends Screen {
         }
 
         @Override
-        public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        public void extractContents(GuiGraphicsExtractor graphics) {
             int tabIdx = tabPageOffset + this.slotIndex;
             if (tabIdx < 0 || tabIdx >= categoryTabs.size()) {
                 return;

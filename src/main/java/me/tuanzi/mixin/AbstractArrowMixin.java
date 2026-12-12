@@ -86,7 +86,7 @@ public abstract class AbstractArrowMixin extends Entity implements SeekingArrowA
                     Vec3 currentDirection = currentVelocity.normalize();
 
                     double dot = currentDirection.dot(desiredDirection);
-                    double angleRad = Math.acos(net.minecraft.util.Mth.clamp(dot, -1.0, 1.0));
+                    double angleRad = Math.acos(Math.clamp(dot, -1.0, 1.0));
 
                     Vec3 newVelocity;
                     double maxAngleRad = Math.PI / 6.0; // 30度

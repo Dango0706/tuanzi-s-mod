@@ -167,7 +167,9 @@ public class PaintBucketScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        final int mouseX = graphics.mouseX();
+        final int mouseY = graphics.mouseY();
         int centerX = this.width / 2;
         int centerY = this.height / 2;
 
@@ -221,7 +223,7 @@ public class PaintBucketScreen extends Screen {
         graphics.text(this.font, "Hex", startX + 134, startY + 98, 0xFFCCCCCC, false);
 
         // 6. 提取所有组件的渲染状态，使其在上层正常渲染
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.extractRenderState(graphics);
     }
 
     private void updateHexInputFromRGB() {
@@ -260,7 +262,7 @@ public class PaintBucketScreen extends Screen {
                 this.updateHexInputFromRGB();
 
                 Minecraft.getInstance().getSoundManager().play(
-                        net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F)
+                        net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK)
                 );
                 return true;
             }

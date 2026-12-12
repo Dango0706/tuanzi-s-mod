@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import me.tuanzi.init.ModItems;
 import me.tuanzi.util.ModLog;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,7 @@ import java.util.List;
 public class BlueprintCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("tuanzis_mod_confirm_blueprint")
-                .requires(source -> true)
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ALL))
                 .executes(BlueprintCommand::confirmBlueprint)
         );
     }

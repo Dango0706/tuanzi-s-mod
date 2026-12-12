@@ -58,16 +58,16 @@ public class ModBlocks {
 
     // 画板与可打印画布系统方块
     public static final Block EASEL = registerBlock("easel",
-            properties -> new me.tuanzi.block.EaselBlock(properties.strength(2.0f, 3.0f).sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion()));
+            properties -> new me.tuanzi.block.EaselBlock(properties.strength(2.0f, 3.0f).sound(net.minecraft.world.level.block.sounds.BlockSoundSets.WOOD).noOcclusion()));
 
     public static final Block PRINTER_3D = registerBlock("printer_3d",
-            properties -> new me.tuanzi.block.Printer3DBlock(properties.strength(3.5f, 6.0f).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+            properties -> new me.tuanzi.block.Printer3DBlock(properties.strength(3.5f, 6.0f).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.sounds.BlockSoundSets.METAL).noOcclusion()));
 
     public static final Block COPIER = registerBlock("copier",
-            properties -> new me.tuanzi.block.CopierBlock(properties.strength(3.5f, 6.0f).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+            properties -> new me.tuanzi.block.CopierBlock(properties.strength(3.5f, 6.0f).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.sounds.BlockSoundSets.METAL).noOcclusion()));
 
     public static final Block PAPER_SHREDDER = registerBlock("paper_shredder",
-            properties -> new me.tuanzi.block.PaperShredderBlock(properties.strength(3.5f, 6.0f).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+            properties -> new me.tuanzi.block.PaperShredderBlock(properties.strength(3.5f, 6.0f).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.sounds.BlockSoundSets.METAL).noOcclusion()));
 
     public static final Block PRINTED_MODEL = registerBlockWithCustomItem("printed_model",
             properties -> new me.tuanzi.block.PrintedModelBlock(properties.strength(1.5f, 3.0f).noOcclusion().dynamicShape()),
@@ -77,7 +77,7 @@ public class ModBlocks {
             properties -> new me.tuanzi.block.PrintedModelPartBlock(properties.strength(1.5f, 3.0f).noOcclusion().dynamicShape()));
 
     public static final Block CANVAS_BASE_BLOCK = registerBlockNoItem("canvas_base_block",
-            properties -> new me.tuanzi.block.CanvasBaseBlock(properties.strength(0.4f, 1.0f).sound(net.minecraft.world.level.block.SoundType.STONE)));
+            properties -> new me.tuanzi.block.CanvasBaseBlock(properties.strength(0.4f, 1.0f).sound(net.minecraft.world.level.block.sounds.BlockSoundSets.STONE)));
 
     // 棋盘系统方块（五子棋、中国象棋、国际象棋）
     public static final Block GOMOKU = registerBlock("gomoku",
@@ -102,8 +102,8 @@ public class ModBlocks {
                             dyeColor,
                             properties.strength(4.0f, 6.0f)
                                     .requiresCorrectToolForDrops()
-                                    .sound(net.minecraft.world.level.block.SoundType.METAL)
-                                    .mapColor(dyeColor.getMapColor())
+                                    .sound(net.minecraft.world.level.block.sounds.BlockSoundSets.METAL)
+                                    .mapColor(net.minecraft.world.level.material.MapColor.DYE_TO_DEFAULT_COLOR.pick(dyeColor))
                                     .noOcclusion()
                                     .dynamicShape()
                     ));
@@ -137,7 +137,7 @@ public class ModBlocks {
         return registerBlock(path, properties -> new me.tuanzi.block.ChipBlock(
                 properties.strength(0.2f, 0.2f)
                         .noOcclusion()
-                        .sound(net.minecraft.world.level.block.SoundType.STONE)
+                        .sound(net.minecraft.world.level.block.sounds.BlockSoundSets.STONE)
                         .pushReaction(PushReaction.POPPED)
         ));
     }

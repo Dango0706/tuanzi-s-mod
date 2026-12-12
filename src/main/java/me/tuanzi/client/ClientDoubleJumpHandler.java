@@ -42,7 +42,7 @@ public final class ClientDoubleJumpHandler {
         // 客户端本地音效与云朵粒子
         player.level().playLocalSound(
                 player.getX(), player.getY(), player.getZ(),
-                SoundEvents.WIND_CHARGE_THROW, SoundSource.PLAYERS,
+                SoundEvents.WIND_CHARGE_THROW.value(), SoundSource.PLAYERS,
                 0.8F, 1.25F, false
         );
 

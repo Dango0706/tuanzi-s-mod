@@ -37,7 +37,7 @@ public class CorridorTacticalLoadoutMenu extends AbstractContainerMenu {
         }
 
         // 2. 副手槽位 (索引 40) - 放置在装备区第 2 列底部 (x=34, y=74)
-        this.addSlot(new Slot(playerInventory, 40, 34, 74));
+        this.addSlot(new Slot(playerInventory, 40, 34, 74, Slot.Section.EQUIPMENT));
 
         // 3. 战术背囊槽位 (索引 5) 与 黑匣安全箱槽位 (索引 6) - 放置在装备区第 2 列 (x=34, y=20 / y=38)
         this.addSlot(new ScavengerEquipmentSlot(this.equipmentContainer, 0, 34, 20, EquipmentGridSpec.SlotType.BACKPACK, this.player));
@@ -47,7 +47,7 @@ public class CorridorTacticalLoadoutMenu extends AbstractContainerMenu {
         int hotbarY = 196;
         int hotbarX = 140;
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new Slot(playerInventory, i, hotbarX + i * 18, hotbarY));
+            this.addSlot(new Slot(playerInventory, i, hotbarX + i * 18, hotbarY, Slot.Section.HOTBAR));
         }
     }
 

@@ -55,7 +55,7 @@ public class BoardGameMenu extends AbstractContainerMenu {
         checkContainerDataCount(data, DATA_COUNT);
 
         // Slot 0: 房主赌注槽（房主设置可编辑；挑战者应战为只读展示；对局中隐藏禁用）
-        this.addSlot(new Slot(hostWagerContainer, 0, 26, 48) {
+        this.addSlot(new Slot(hostWagerContainer, 0, 26, 48, Slot.Section.INPUT) {
             @Override
             public boolean isActive() {
                 return getMode() != MODE_MATCH_ACTIONS;
@@ -73,7 +73,7 @@ public class BoardGameMenu extends AbstractContainerMenu {
         });
 
         // Slot 1: 挑战者等额赌注投入槽（仅挑战者应战且房主设了赌注时激活）
-        this.addSlot(new Slot(challengerContainer, 0, 134, 48) {
+        this.addSlot(new Slot(challengerContainer, 0, 134, 48, Slot.Section.INPUT) {
             @Override
             public boolean isActive() {
                 return getMode() == MODE_CHALLENGER_ACCEPT && isWagerEnabled();
@@ -94,7 +94,7 @@ public class BoardGameMenu extends AbstractContainerMenu {
         int invY = 112;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, invY + row * 18) {
+                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, invY + row * 18, Slot.Section.INVENTORY) {
                     @Override
                     public boolean isActive() {
                         return getMode() != MODE_MATCH_ACTIONS;
@@ -103,7 +103,7 @@ public class BoardGameMenu extends AbstractContainerMenu {
             }
         }
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, invY + 58) {
+            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, invY + 58, Slot.Section.HOTBAR) {
                 @Override
                 public boolean isActive() {
                     return getMode() != MODE_MATCH_ACTIONS;

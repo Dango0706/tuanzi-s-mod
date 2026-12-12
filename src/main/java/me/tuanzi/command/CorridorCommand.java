@@ -1,17 +1,16 @@
 package me.tuanzi.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import me.tuanzi.world.scavenger.ScavengerManager;
 import me.tuanzi.world.scavenger.team.ScavengerTeamManager;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -26,7 +25,7 @@ public class CorridorCommand {
                                 .executes(ctx -> enter(ctx, Collections.singleton(ctx.getSource().getPlayerOrException())))
                                 // 管理员指定目标玩家进入
                                 .then(Commands.argument("targets", EntityArgument.players())
-                                        .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                         .executes(ctx -> enter(ctx, EntityArgument.getPlayers(ctx, "targets")))
                                 )
                         )
@@ -35,7 +34,7 @@ public class CorridorCommand {
                                 .executes(ctx -> leave(ctx, Collections.singleton(ctx.getSource().getPlayerOrException())))
                                 // 管理员指定目标玩家离开
                                 .then(Commands.argument("targets", EntityArgument.players())
-                                        .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                         .executes(ctx -> leave(ctx, EntityArgument.getPlayers(ctx, "targets")))
                                 )
                         )
@@ -116,28 +115,28 @@ public class CorridorCommand {
                                             return 1;
                                         })
                                         .then(Commands.literal("wind_charge")
-                                                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                                .then(Commands.argument("enabled", BooleanArgument.bool())
                                                         .executes(ctx -> {
                                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                                            boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
+                                                            boolean enabled = BooleanArgument.getBool(ctx, "enabled");
                                                             return ScavengerTeamManager.setWindChargeAffectsTeammates(player, enabled) ? 1 : 0;
                                                         })
                                                 )
                                         )
                                         .then(Commands.literal("fishing_rod")
-                                                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                                .then(Commands.argument("enabled", BooleanArgument.bool())
                                                         .executes(ctx -> {
                                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                                            boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
+                                                            boolean enabled = BooleanArgument.getBool(ctx, "enabled");
                                                             return ScavengerTeamManager.setFishingHookAffectsTeammates(player, enabled) ? 1 : 0;
                                                         })
                                                 )
                                         )
                                         .then(Commands.literal("friendly_physics")
-                                                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                                .then(Commands.argument("enabled", BooleanArgument.bool())
                                                         .executes(ctx -> {
                                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                                            boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
+                                                            boolean enabled = BooleanArgument.getBool(ctx, "enabled");
                                                             return ScavengerTeamManager.setFriendlyPhysics(player, enabled) ? 1 : 0;
                                                         })
                                                 )
@@ -145,7 +144,7 @@ public class CorridorCommand {
                                 )
                         )
                         .then(Commands.literal("loot")
-                                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .then(Commands.literal("reset")
                                         .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                                 .executes(ctx -> resetLootAt(ctx, net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))

@@ -671,7 +671,7 @@ public final class PrintedModelChunkedMesh {
                 xyz[basePos + v * 3 + 2] = p.z() * scale + oz;
                 uv[baseUv + v * 2] = UVPair.unpackU(packedUv);
                 uv[baseUv + v * 2 + 1] = UVPair.unpackV(packedUv);
-                int rawColor = instance.getColor(v);
+                int rawColor = instance.getColor();
                 colors[baseCol + v] = (quad.materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT)
                         ? rawColor
                         : ARGB.opaque(rawColor);
@@ -854,104 +854,6 @@ public final class PrintedModelChunkedMesh {
         private final float[] qU = new float[4];
         private final float[] qV = new float[4];
         private final int[] qCol = new int[4];
-        private int vertexIndex = 0;
-        private QuadBatch activeBatch;
-
-        private final VertexConsumer consumer = new VertexConsumer() {
-            private float vx, vy, vz;
-            private int vCol = -1;
-            private float vu, vv;
-            private float qNx = 0.0f, qNy = 1.0f, qNz = 0.0f;
-
-            @Override
-            public void addVertex(
-                    float x, float y, float z,
-                    int color, float u, float v,
-                    int overlayCoords, int lightCoords,
-                    float nx, float ny, float nz
-            ) {
-                int i = vertexIndex++;
-                qX[i] = x + chunkBaseX;
-                qY[i] = y + chunkBaseY;
-                qZ[i] = z + chunkBaseZ;
-                qU[i] = u;
-                qV[i] = v;
-                qCol[i] = color;
-                qNx = nx;
-                qNy = ny;
-                qNz = nz;
-                if (vertexIndex == 4) {
-                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, qNx, qNy, qNz, false);
-                    vertexIndex = 0;
-                }
-            }
-
-            @Override
-            public VertexConsumer addVertex(float x, float y, float z) {
-                vx = x;
-                vy = y;
-                vz = z;
-                return this;
-            }
-
-            @Override
-            public VertexConsumer setColor(int r, int g, int b, int a) {
-                vCol = ARGB.color(a, r, g, b);
-                return this;
-            }
-
-            @Override
-            public VertexConsumer setColor(int color) {
-                vCol = color;
-                return this;
-            }
-
-            @Override
-            public VertexConsumer setUv(float u, float v) {
-                vu = u;
-                vv = v;
-                return this;
-            }
-
-            @Override
-            public VertexConsumer setUv1(int u, int v) {
-                return this;
-            }
-
-            @Override
-            public VertexConsumer setUv2(int u, int v) {
-                return this;
-            }
-
-            @Override
-            public VertexConsumer setUv3(float u, float v) {
-                return this;
-            }
-
-            @Override
-            public VertexConsumer setNormal(float x, float y, float z) {
-                int i = vertexIndex++;
-                qX[i] = vx + chunkBaseX;
-                qY[i] = vy + chunkBaseY;
-                qZ[i] = vz + chunkBaseZ;
-                qU[i] = vu;
-                qV[i] = vv;
-                qCol[i] = vCol;
-                qNx = x;
-                qNy = y;
-                qNz = z;
-                if (vertexIndex == 4) {
-                    activeBatch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, qNx, qNy, qNz, false);
-                    vertexIndex = 0;
-                }
-                return this;
-            }
-
-            @Override
-            public VertexConsumer setLineWidth(float width) {
-                return this;
-            }
-        };
 
         FluidCollector(SubChunkMesh[] activeSubChunk) {
             this.activeSubChunk = activeSubChunk;
@@ -961,15 +863,32 @@ public final class PrintedModelChunkedMesh {
             this.chunkBaseX = x & ~15;
             this.chunkBaseY = y & ~15;
             this.chunkBaseZ = z & ~15;
-            this.vertexIndex = 0;
         }
 
         @Override
-        public VertexConsumer getBuilder(ChunkSectionLayer layer) {
+        public void put(ChunkSectionLayer layer, float x, float y, float z, BakedQuad quad, int tintColor, int brightness, int lightCoords) {
             SubChunkMesh chunk = activeSubChunk[0];
-            this.activeBatch = chunk != null ? chunk.batchFor(layer) : new QuadBatch();
-            this.vertexIndex = 0;
-            return consumer;
+            if (chunk == null) {
+                return;
+            }
+            QuadBatch batch = chunk.batchFor(layer);
+            float shade = (brightness & 0xFF) / 255.0F;
+            int r = Math.clamp(Math.round(ARGB.red(tintColor) * shade), 0, 255);
+            int g = Math.clamp(Math.round(ARGB.green(tintColor) * shade), 0, 255);
+            int b = Math.clamp(Math.round(ARGB.blue(tintColor) * shade), 0, 255);
+            int shadedColor = ARGB.color(ARGB.alpha(tintColor), r, g, b);
+            for (int v = 0; v < 4; v++) {
+                Vector3fc p = quad.position(v);
+                long packedUv = quad.packedUV(v);
+                qX[v] = p.x() + chunkBaseX + x;
+                qY[v] = p.y() + chunkBaseY + y;
+                qZ[v] = p.z() + chunkBaseZ + z;
+                qU[v] = UVPair.unpackU(packedUv);
+                qV[v] = UVPair.unpackV(packedUv);
+                qCol[v] = shadedColor;
+            }
+            Vector3fc n = quad.direction().getUnitVec3f();
+            batch.addFluidQuad(qX, qY, qZ, qU, qV, qCol, n.x(), n.y(), n.z(), false);
         }
     }
 }

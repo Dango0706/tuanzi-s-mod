@@ -1,20 +1,56 @@
 package me.tuanzi.gacha;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import me.tuanzi.gacha.gui.GachaHistoryMenu;
 import me.tuanzi.gacha.gui.GachaPoolEditMenu;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
 
 public class GachaCommands {
+
+    /**
+     * 26.4 要求 suggestion provider 必须由 {@link net.minecraft.commands.suggestions.CustomSuggestion} 包装，
+     * 直接传入 lambda 会在命令树构建阶段抛出 UnsupportedOperationException。
+     */
+    private static final com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> POOL_SUGGESTIONS =
+            ((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion)
+                    (server, context, builder) -> net.minecraft.commands.suggestions.SuggestionContext.suggest(PoolManager.getPools().keySet(), builder))
+                    .toBrigadier();
+
+    private static final com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> RARITY_SUGGESTIONS =
+            ((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion)
+                    (server, context, builder) -> net.minecraft.commands.suggestions.SuggestionContext.suggest(
+                            new String[]{"legendary", "epic", "rare", "uncommon", "common"}, builder))
+                    .toBrigadier();
+
+    private static final com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> FATE_RARITY_SUGGESTIONS =
+            ((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion)
+                    (server, context, builder) -> net.minecraft.commands.suggestions.SuggestionContext.suggest(
+                            new String[]{"legendary", "epic"}, builder))
+                    .toBrigadier();
+
+    private static final com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> FATE_ITEM_SUGGESTIONS =
+            ((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion) (server, context, builder) -> {
+                try {
+                    String poolId = StringArgument.getString(context, "pool");
+                    String rarity = StringArgument.getString(context, "rarity");
+                    GachaPool pool = PoolManager.getPool(poolId);
+                    if (pool != null) {
+                        java.util.List<String> itemIds = pool.getListByRarity(rarity).stream().map(GachaPoolItem::getId).toList();
+                        return net.minecraft.commands.suggestions.SuggestionContext.suggest(itemIds, builder);
+                    }
+                } catch (Exception ignored) {
+                }
+                return net.minecraft.commands.suggestions.SuggestionContext.suggest(new String[]{}, builder);
+            }).toBrigadier();
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("cardpool")
@@ -35,7 +71,7 @@ public class GachaCommands {
                                     return 1;
                                 })
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayerOrException();
                                             ServerPlayer target = EntityArgument.getPlayer(context, "player");
@@ -85,11 +121,11 @@ public class GachaCommands {
                                     return 1;
                                 })
                                 .then(Commands.literal("self")
-                                        .then(Commands.argument("pool", StringArgumentType.word())
-                                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PoolManager.getPools().keySet(), builder))
+                                        .then(Commands.argument("pool", StringArgument.word())
+                                                .suggests(POOL_SUGGESTIONS)
                                                 .executes(context -> {
                                                     ServerPlayer player = context.getSource().getPlayerOrException();
-                                                    String poolId = StringArgumentType.getString(context, "pool");
+                                                    String poolId = StringArgument.getString(context, "pool");
                                                     GachaPool pool = PoolManager.getPool(poolId);
                                                     if (pool == null) {
                                                         player.sendSystemMessage(Component.literal("§c未找到指定的卡池: " + poolId));
@@ -105,14 +141,14 @@ public class GachaCommands {
                                         )
                                 )
                                 .then(Commands.literal("player")
-                                        .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                         .then(Commands.argument("player", EntityArgument.player())
-                                                .then(Commands.argument("pool", StringArgumentType.word())
-                                                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PoolManager.getPools().keySet(), builder))
+                                                .then(Commands.argument("pool", StringArgument.word())
+                                                        .suggests(POOL_SUGGESTIONS)
                                                         .executes(context -> {
                                                             ServerPlayer player = context.getSource().getPlayerOrException();
                                                             ServerPlayer target = EntityArgument.getPlayer(context, "player");
-                                                            String poolId = StringArgumentType.getString(context, "pool");
+                                                            String poolId = StringArgument.getString(context, "pool");
                                                             GachaPool pool = PoolManager.getPool(poolId);
                                                             if (pool == null) {
                                                                 player.sendSystemMessage(Component.literal("§c未找到指定的卡池: " + poolId));
@@ -130,11 +166,11 @@ public class GachaCommands {
                                 )
                         )
                         .then(Commands.literal("preview")
-                                .then(Commands.argument("pool", StringArgumentType.word())
-                                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PoolManager.getPools().keySet(), builder))
+                                .then(Commands.argument("pool", StringArgument.word())
+                                        .suggests(POOL_SUGGESTIONS)
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayerOrException();
-                                            String poolId = StringArgumentType.getString(context, "pool");
+                                            String poolId = StringArgument.getString(context, "pool");
                                             GachaPool pool = PoolManager.getPool(poolId);
                                             if (pool == null) {
                                                 player.sendSystemMessage(Component.literal("§c未找到指定的卡池: " + poolId));
@@ -150,38 +186,26 @@ public class GachaCommands {
                         )
                         .then(Commands.literal("fate")
                                 .then(Commands.literal("set")
-                                        .then(Commands.argument("pool", StringArgumentType.word())
-                                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PoolManager.getPools().keySet(), builder))
-                                                .then(Commands.argument("rarity", StringArgumentType.word())
-                                                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(new String[]{"legendary", "epic", "rare", "uncommon", "common"}, builder))
-                                                        .then(Commands.argument("item", StringArgumentType.word())
-                                                                .suggests((context, builder) -> {
-                                                                    try {
-                                                                        String poolId = StringArgumentType.getString(context, "pool");
-                                                                        String rarity = StringArgumentType.getString(context, "rarity");
-                                                                        GachaPool pool = PoolManager.getPool(poolId);
-                                                                        if (pool != null) {
-                                                                            java.util.List<String> itemIds = pool.getListByRarity(rarity).stream().map(GachaPoolItem::getId).toList();
-                                                                            return net.minecraft.commands.SharedSuggestionProvider.suggest(itemIds, builder);
-                                                                        }
-                                                                    } catch (Exception e) {
-                                                                    }
-                                                                    return net.minecraft.commands.SharedSuggestionProvider.suggest(new String[]{}, builder);
-                                                                })
+                                        .then(Commands.argument("pool", StringArgument.word())
+                                                .suggests(POOL_SUGGESTIONS)
+                                                .then(Commands.argument("rarity", StringArgument.word())
+                                                        .suggests(RARITY_SUGGESTIONS)
+                                                        .then(Commands.argument("item", StringArgument.word())
+                                                                .suggests(FATE_ITEM_SUGGESTIONS)
                                                                 .executes(context -> executeSetFate(
                                                                         context.getSource().getPlayerOrException(),
-                                                                        StringArgumentType.getString(context, "pool"),
-                                                                        StringArgumentType.getString(context, "rarity"),
-                                                                        StringArgumentType.getString(context, "item"),
+                                                                        StringArgument.getString(context, "pool"),
+                                                                        StringArgument.getString(context, "rarity"),
+                                                                        StringArgument.getString(context, "item"),
                                                                         false
                                                                 ))
-                                                                .then(Commands.argument("alwaysTrack", BoolArgumentType.bool())
+                                                                .then(Commands.argument("alwaysTrack", BooleanArgument.bool())
                                                                         .executes(context -> executeSetFate(
                                                                                 context.getSource().getPlayerOrException(),
-                                                                                StringArgumentType.getString(context, "pool"),
-                                                                                StringArgumentType.getString(context, "rarity"),
-                                                                                StringArgumentType.getString(context, "item"),
-                                                                                BoolArgumentType.getBool(context, "alwaysTrack")
+                                                                                StringArgument.getString(context, "pool"),
+                                                                                StringArgument.getString(context, "rarity"),
+                                                                                StringArgument.getString(context, "item"),
+                                                                                BooleanArgument.getBool(context, "alwaysTrack")
                                                                         ))
                                                                 )
                                                         )
@@ -189,14 +213,14 @@ public class GachaCommands {
                                         )
                                 )
                                 .then(Commands.literal("cancel")
-                                        .then(Commands.argument("pool", StringArgumentType.word())
-                                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PoolManager.getPools().keySet(), builder))
-                                                .then(Commands.argument("rarity", StringArgumentType.word())
-                                                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(new String[]{"legendary", "epic", "rare", "uncommon", "common"}, builder))
+                                        .then(Commands.argument("pool", StringArgument.word())
+                                                .suggests(POOL_SUGGESTIONS)
+                                                .then(Commands.argument("rarity", StringArgument.word())
+                                                        .suggests(RARITY_SUGGESTIONS)
                                                         .executes(context -> {
                                                             ServerPlayer player = context.getSource().getPlayerOrException();
-                                                            String poolId = StringArgumentType.getString(context, "pool");
-                                                            String rarity = StringArgumentType.getString(context, "rarity");
+                                                            String poolId = StringArgument.getString(context, "pool");
+                                                            String rarity = StringArgument.getString(context, "rarity");
 
                                                             GachaPool pool = PoolManager.getPool(poolId);
                                                             if (pool == null) {
@@ -223,7 +247,7 @@ public class GachaCommands {
                                 )
                         )
                         .then(Commands.literal("reload")
-                                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .executes(context -> {
                                     ServerPlayer player = context.getSource().getPlayerOrException();
                                     PoolManager.loadAllPools(player.level().getServer().registryAccess());
@@ -232,14 +256,14 @@ public class GachaCommands {
                                 })
                         )
                         .then(Commands.literal("reset")
-                                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.argument("pool", StringArgumentType.word())
-                                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PoolManager.getPools().keySet(), builder))
+                                        .then(Commands.argument("pool", StringArgument.word())
+                                                .suggests(POOL_SUGGESTIONS)
                                                 .executes(context -> {
                                                     ServerPlayer player = context.getSource().getPlayerOrException();
                                                     ServerPlayer target = EntityArgument.getPlayer(context, "player");
-                                                    String pool = StringArgumentType.getString(context, "pool");
+                                                    String pool = StringArgument.getString(context, "pool");
                                                     resetStats(player, target, pool);
                                                     return 1;
                                                 })
@@ -247,19 +271,19 @@ public class GachaCommands {
                                 )
                         )
                         .then(Commands.literal("setcounter")
-                                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.argument("pool", StringArgumentType.word())
-                                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PoolManager.getPools().keySet(), builder))
-                                                .then(Commands.argument("counterType", StringArgumentType.word())
-                                                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(new String[]{"legendary", "epic"}, builder))
-                                                        .then(Commands.argument("value", IntegerArgumentType.integer(0))
+                                        .then(Commands.argument("pool", StringArgument.word())
+                                                .suggests(POOL_SUGGESTIONS)
+                                                .then(Commands.argument("counterType", StringArgument.word())
+                                                        .suggests(FATE_RARITY_SUGGESTIONS)
+                                                        .then(Commands.argument("value", IntegerArgument.integer(0))
                                                                 .executes(context -> {
                                                                     ServerPlayer player = context.getSource().getPlayerOrException();
                                                                     ServerPlayer target = EntityArgument.getPlayer(context, "player");
-                                                                    String pool = StringArgumentType.getString(context, "pool");
-                                                                    String counterType = StringArgumentType.getString(context, "counterType");
-                                                                    int value = IntegerArgumentType.getInteger(context, "value");
+                                                                    String pool = StringArgument.getString(context, "pool");
+                                                                    String counterType = StringArgument.getString(context, "counterType");
+                                                                    int value = IntegerArgument.getInteger(context, "value");
                                                                     setCounter(player, target, pool, counterType, value);
                                                                     return 1;
                                                                 })
@@ -269,14 +293,14 @@ public class GachaCommands {
                                 )
                         )
                         .then(Commands.literal("test_roll")
-                                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
-                                .then(Commands.argument("pool", StringArgumentType.word())
-                                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PoolManager.getPools().keySet(), builder))
-                                        .then(Commands.argument("times", IntegerArgumentType.integer(1, 100000))
+                                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                                .then(Commands.argument("pool", StringArgument.word())
+                                        .suggests(POOL_SUGGESTIONS)
+                                        .then(Commands.argument("times", IntegerArgument.integer(1, 100000))
                                                 .executes(context -> {
                                                     ServerPlayer player = context.getSource().getPlayerOrException();
-                                                    String pool = StringArgumentType.getString(context, "pool");
-                                                    int times = IntegerArgumentType.getInteger(context, "times");
+                                                    String pool = StringArgument.getString(context, "pool");
+                                                    int times = IntegerArgument.getInteger(context, "times");
                                                     testRoll(player, pool, times);
                                                     return 1;
                                                 })
@@ -284,12 +308,12 @@ public class GachaCommands {
                                 )
                         )
                         .then(Commands.literal("edit")
-                                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
-                                .then(Commands.argument("pool", StringArgumentType.word())
-                                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PoolManager.getPools().keySet(), builder))
+                                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                                .then(Commands.argument("pool", StringArgument.word())
+                                        .suggests(POOL_SUGGESTIONS)
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayerOrException();
-                                            String poolId = StringArgumentType.getString(context, "pool");
+                                            String poolId = StringArgument.getString(context, "pool");
                                             GachaPool pool = PoolManager.getPool(poolId);
                                             if (pool == null) {
                                                 player.sendSystemMessage(Component.literal("§c未找到指定的卡池: " + poolId));

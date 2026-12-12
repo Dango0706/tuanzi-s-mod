@@ -41,8 +41,9 @@ public abstract class SonicBoomBlockMixin {
                 // 1. Play shield block and metallic chime sounds at player position
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 0.8F);
-                level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                        SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.5F, 1.6F);
+                SoundEvents.ANVIL.placeSound().ifPresent(sound ->
+                        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                                sound.value(), SoundSource.PLAYERS, 0.5F, 1.6F));
 
                 // 2. Spawn explosion and sonic particles
                 level.sendParticles(ParticleTypes.EXPLOSION,

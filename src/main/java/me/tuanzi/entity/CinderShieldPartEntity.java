@@ -148,8 +148,9 @@ public class CinderShieldPartEntity extends Entity implements GeoEntity {
 
     private void onShieldBreak(ServerLevel level) {
         // 方块破裂音效 (音量 2.0)
-        level.playSound(null, this.getX(), this.getY(), this.getZ(),
-                SoundEvents.GILDED_BLACKSTONE_BREAK, SoundSource.HOSTILE, 2.0F, 0.9F);
+        SoundEvents.GILDED_BLACKSTONE.breakSound().ifPresent(sound ->
+                level.playSound(null, this.getX(), this.getY(), this.getZ(),
+                        sound.value(), SoundSource.HOSTILE, 2.0F, 0.9F));
 
         // 炸出黑曜石碎屑与黑石残片粒子
         BlockParticleOption cryingObsidian = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CRYING_OBSIDIAN.defaultBlockState());
@@ -178,13 +179,7 @@ public class CinderShieldPartEntity extends Entity implements GeoEntity {
         this.zOld = z;
     }
 
-    @Override
-    protected void lerpPositionAndRotationStep(
-            int stepsToTarget, double targetX, double targetY, double targetZ, double targetYRot, double targetXRot
-    ) {
-        // 服务端权威同步：客户端接收网络包后立即 0 延迟更新目标坐标与偏航角，杜绝原版插值滞后拉扯
-        this.updatePositionAndRotation(targetX, targetY, targetZ, (float) targetYRot);
-    }
+    // MC 26.4 中 Entity 默认采用 InterpolationHandler.NO_OP（服务端权威无插值同步），无需再覆写 lerpPositionAndRotationStep
 
     @Override
     public void tick() {

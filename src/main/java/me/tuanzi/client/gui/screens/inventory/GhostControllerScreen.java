@@ -211,7 +211,7 @@ public class GhostControllerScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
+    public void extractBackground(final GuiGraphicsExtractor graphics) {
         int cx = this.width / 2;
         int y = getPanelTopY();
         int panelHeight = this.showAdminPlaceButton ? 184 : 164;
@@ -221,8 +221,8 @@ public class GhostControllerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         int cx = this.width / 2;
         int y = getPanelTopY();
 

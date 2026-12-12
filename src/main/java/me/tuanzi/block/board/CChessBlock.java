@@ -4,7 +4,7 @@ import me.tuanzi.init.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -21,7 +21,7 @@ public class CChessBlock extends AbstractBoardGameBlock {
     public static final VoxelShape AABB = Block.box(0, 0, 0, 16, 2, 16);
 
     public CChessBlock(Properties properties) {
-        super(properties.mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(2.0F, 3.0F).forceSolidOn().noOcclusion());
+        super(properties.mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(2.0F, 3.0F).forceSolidOn().noOcclusion());
     }
 
     @Nullable

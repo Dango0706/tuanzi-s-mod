@@ -8,4 +8,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface LivingEntityAccessor {
     @Accessor("lastHurtByPlayerMemoryTime")
     int getTuanziLastHurtByPlayerMemoryTime();
+
+    @Accessor("lerpHeadSteps")
+    int getTuanziLerpHeadSteps();
 }

@@ -7,8 +7,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -76,6 +76,54 @@ public class TuanzisModClient implements ClientModInitializer {
         while (keyMapping.consumeClick()) {
             // 清空屏幕开启期间残留的点击计数
         }
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> void registerEntityRenderer(
+            net.minecraft.world.entity.EntityType<? extends T> type,
+            net.minecraft.client.renderer.entity.EntityRendererProvider<T> provider
+    ) {
+        net.minecraft.client.renderer.entity.EntityRenderers.register(
+                net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
+                type,
+                provider
+        );
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends net.minecraft.world.level.block.entity.BlockEntity, S extends net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState> void registerBlockEntityRenderer(
+            net.minecraft.world.level.block.entity.BlockEntityType<? extends T> type,
+            net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<T, S> provider
+    ) {
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+                (net.minecraft.core.WritableRegistry<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>>)
+                        net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                type,
+                provider
+        );
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <M extends net.minecraft.world.inventory.AbstractContainerMenu, U extends net.minecraft.client.gui.screens.Screen & net.minecraft.client.gui.screens.inventory.MenuAccess<M>> void registerMenuScreen(
+            net.minecraft.world.inventory.MenuType<? extends M> type,
+            net.minecraft.client.gui.screens.MenuScreens.ScreenConstructor<M, U> factory
+    ) {
+        net.minecraft.client.gui.screens.MenuScreens.register(
+                (net.minecraft.core.WritableRegistry<net.minecraft.client.gui.screens.MenuScreens.ScreenConstructor<?, ?>>)
+                        net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+                type,
+                factory
+        );
+    }
+
+    private static void registerItemTintSource(
+            Identifier id,
+            com.mojang.serialization.MapCodec<? extends net.minecraft.client.color.item.ItemTintSource> codec
+    ) {
+        net.minecraft.core.Registry.register(
+                net.minecraft.client.core.registries.BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE,
+                id,
+                codec
+        );
     }
 
     @Override
@@ -184,92 +232,90 @@ public class TuanzisModClient implements ClientModInitializer {
                 tuanzisModCategory
         ));
 
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.DECOY,
                 context -> (net.minecraft.client.renderer.entity.EntityRenderer) new me.tuanzi.client.renderer.DecoyRenderer(context)
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.SCARECROW,
                 context -> new me.tuanzi.client.renderer.ScarecrowRenderer(context)
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.TRIAL_DUMMY,
                 context -> new me.tuanzi.client.renderer.TrialDummyRenderer(context)
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.SEAT,
                 net.minecraft.client.renderer.entity.NoopRenderer::new
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.BOARD_SEAT,
                 net.minecraft.client.renderer.entity.NoopRenderer::new
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.SHURIKEN,
                 context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context)
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.GLASS_ITEM_FRAME,
                 net.minecraft.client.renderer.entity.ItemFrameRenderer::new
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.CRESCENT_AURA,
                 net.minecraft.client.renderer.entity.NoopRenderer::new
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.CINDER_SHIELD_PART,
                 me.tuanzi.client.renderer.CinderShieldRenderer::new
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.CINDER_BLAZE_ROD_PART,
                 me.tuanzi.client.renderer.CinderBlazeRodRenderer::new
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.CINDER_FIREBALL,
                 me.tuanzi.client.renderer.CinderFireballRenderer::new
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.CINDER_METEOR,
                 me.tuanzi.client.renderer.CinderMeteorRenderer::new
         );
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        registerEntityRenderer(
                 me.tuanzi.init.ModEntities.CINDER_SOVEREIGN,
                 me.tuanzi.client.renderer.CinderSovereignRenderer::new
         );
 
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
-                me.tuanzi.init.ModBlocks.SOUL_MERCHANT_STATION_BLOCK_ENTITY,
-                me.tuanzi.client.renderer.SoulMerchantStationBlockEntityRenderer::new
-        );
+        // 缩微村民直接由实体渲染管线绘制，不再注册空操作 SoulMerchantStationBlockEntityRenderer，
+        // 避免 Vanilla/Sodium/Iris 每帧遍历方块实体并分配渲染状态。
 
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+        registerBlockEntityRenderer(
                 me.tuanzi.init.ModBlocks.BLACKBOX_CORE_CASE_BLOCK_ENTITY,
                 me.tuanzi.client.renderer.BlackboxCoreCaseRenderer::new
         );
 
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+        registerBlockEntityRenderer(
                 me.tuanzi.init.ModBlocks.BLUEPRINT_CANNON_BLOCK_ENTITY,
                 me.tuanzi.client.renderer.BlueprintCannonRenderer::new
         );
 
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+        registerBlockEntityRenderer(
                 me.tuanzi.init.ModBlocks.ELEVATOR_BLOCK_ENTITY,
                 me.tuanzi.client.renderer.ElevatorBlockEntityRenderer::new
         );
 
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+        registerBlockEntityRenderer(
                 me.tuanzi.init.ModBlocks.PRINTED_MODEL_BLOCK_ENTITY,
                 me.tuanzi.client.renderer.PrintedModelBlockEntityRenderer::new
         );
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+        registerBlockEntityRenderer(
                 me.tuanzi.init.ModBlocks.GOMOKU_BLOCK_ENTITY,
                 me.tuanzi.client.renderer.board.GomokuBlockEntityRenderer::new
         );
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+        registerBlockEntityRenderer(
                 me.tuanzi.init.ModBlocks.CCHESS_BLOCK_ENTITY,
                 me.tuanzi.client.renderer.board.CChessBlockEntityRenderer::new
         );
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+        registerBlockEntityRenderer(
                 me.tuanzi.init.ModBlocks.WCHESS_BLOCK_ENTITY,
                 me.tuanzi.client.renderer.board.WChessBlockEntityRenderer::new
         );
@@ -280,89 +326,89 @@ public class TuanzisModClient implements ClientModInitializer {
         );
 
         // 注册旅者手札存储界面 Screen
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.TRAVELERS_NOTEBOOK,
                 me.tuanzi.client.gui.screens.inventory.TravelersNotebookScreen::new
         );
 
         // 注册工匠护符界面 Screen
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.CRAFTSMAN_CHARM,
                 me.tuanzi.client.gui.screens.inventory.CraftsmanCharmScreen::new
         );
 
         // 注册蓝图大炮界面 Screen
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.BLUEPRINT_CANNON,
                 me.tuanzi.client.gui.screens.inventory.BlueprintCannonScreen::new
         );
 
         // 注册蓝图桌界面 Screen
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.BLUEPRINT_TABLE,
                 me.tuanzi.client.gui.screens.inventory.BlueprintTableScreen::new
         );
 
         // 注册玩家模拟器界面 Screen
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.PLAYER_SIMULATOR,
                 me.tuanzi.client.gui.screens.inventory.PlayerSimulatorScreen::new
         );
 
         // 注册方块破坏器界面 Screen
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.BLOCK_BREAKER,
                 me.tuanzi.client.gui.screens.inventory.BlockBreakerScreen::new
         );
 
         // 注册方块放置器界面 Screen
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.BLOCK_PLACER,
                 me.tuanzi.client.gui.screens.inventory.BlockPlacerScreen::new
         );
 
         // 注册黄金口袋界面 Screen
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.GOLDEN_POCKET,
                 me.tuanzi.client.gui.screens.inventory.GoldenPocketScreen::new
         );
 
         // 注册拾荒回廊战术界面 Screens
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.CORRIDOR_TACTICAL_LOADOUT,
                 me.tuanzi.client.gui.screens.scavenger.CorridorTacticalLoadoutScreen::new
         );
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.SCAVENGER_TACTICAL,
                 me.tuanzi.client.gui.screens.scavenger.ScavengerTacticalScreen::new
         );
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.BASE_STASH,
                 me.tuanzi.client.gui.screens.scavenger.BaseStashScreen::new
         );
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.BASE_UPGRADE_STATION,
                 me.tuanzi.client.gui.screens.scavenger.BaseUpgradeStationScreen::new
         );
 
         // 注册画板、3D打印机与复印机界面 Screens
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.EASEL,
                 me.tuanzi.client.gui.screens.inventory.EaselScreen::new
         );
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.PRINTER_3D,
                 me.tuanzi.client.gui.screens.inventory.Printer3DScreen::new
         );
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.COPIER,
                 me.tuanzi.client.gui.screens.inventory.CopierScreen::new
         );
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.PAPER_SHREDDER,
                 me.tuanzi.client.gui.screens.inventory.PaperShredderScreen::new
         );
-        net.minecraft.client.gui.screens.MenuScreens.register(
+        registerMenuScreen(
                 me.tuanzi.init.ModMenuTypes.BOARD_GAME,
                 me.tuanzi.client.gui.screens.inventory.BoardGameScreen::new
         );
@@ -374,49 +420,49 @@ public class TuanzisModClient implements ClientModInitializer {
         );
 
         // 注册蜂刺余响自定义 TintSource
-        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(
+        registerItemTintSource(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("tuanzis_mod", "bee_sting_echo"),
                 me.tuanzi.client.BeeStingEchoTintSource.MAP_CODEC
         );
 
         // 注册裂虚之痕自定义 TintSource
-        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(
+        registerItemTintSource(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("tuanzis_mod", "rift_scar"),
                 me.tuanzi.client.RiftScarTintSource.MAP_CODEC
         );
 
         // 注册幽匿裂片自定义 TintSource
-        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(
+        registerItemTintSource(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("tuanzis_mod", "scully_shard"),
                 me.tuanzi.client.ScullyShardTintSource.MAP_CODEC
         );
 
         // 注册钢御壁垒自定义 TintSource
-        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(
+        registerItemTintSource(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("tuanzis_mod", "steel_barrier"),
                 me.tuanzi.client.SteelBarrierTintSource.MAP_CODEC
         );
 
         // 注册潮汐切割者自定义 Wear TintSource
-        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(
+        registerItemTintSource(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("tuanzis_mod", "tide_cleaver_wear"),
                 me.tuanzi.client.TideCleaverWearTintSource.MAP_CODEC
         );
 
         // 注册潮汐切割者自定义 Energy TintSource
-        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(
+        registerItemTintSource(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("tuanzis_mod", "tide_cleaver_energy"),
                 me.tuanzi.client.TideCleaverEnergyTintSource.MAP_CODEC
         );
 
         // 注册脉冲谐振剑自定义 TintSource
-        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(
+        registerItemTintSource(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("tuanzis_mod", "pulse_resonance_sword"),
                 me.tuanzi.client.PulseResonanceSwordTintSource.MAP_CODEC
         );
 
         // 注册星隙裁刃自定义 TintSource
-        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(
+        registerItemTintSource(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("tuanzis_mod", "star_rift_blade"),
                 me.tuanzi.client.StarRiftBladeTintSource.MAP_CODEC
         );
@@ -781,7 +827,7 @@ public class TuanzisModClient implements ClientModInitializer {
 
         // 注册 16 种颜色电梯的方块染色处理器
         for (var entry : me.tuanzi.init.ModBlocks.ELEVATORS_BY_COLOR.entrySet()) {
-            final int tintArgb = ARGB.opaque(entry.getKey().getTextureDiffuseColor());
+            final int tintArgb = ARGB.opaque(net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(entry.getKey()));
             net.minecraft.client.color.block.BlockTintSource elevatorColorSource = new net.minecraft.client.color.block.BlockTintSource() {
                 @Override
                 public int colorInWorld(net.minecraft.world.level.block.state.BlockState state, net.minecraft.client.renderer.block.BlockAndTintGetter level, net.minecraft.core.BlockPos pos) {
@@ -800,9 +846,10 @@ public class TuanzisModClient implements ClientModInitializer {
         }
 
         // 若安装了 Voxy 模组，初始化彩色方块远景 LOD 颜色联动桥接
-        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("voxy")) {
-            me.tuanzi.integration.voxy.VoxyClientBridge.init();
-        }
+        // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+        // if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("voxy")) {
+        //     me.tuanzi.integration.voxy.VoxyClientBridge.init();
+        // }
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) {
                 lastHoldingState = false;
@@ -1014,7 +1061,7 @@ public class TuanzisModClient implements ClientModInitializer {
         LevelRenderEvents.COLLECT_SUBMITS.register(me.tuanzi.client.ClientGhostManager::renderWorldGhosts);
 
         // 注册塑世之笔起点红色边缘高亮渲染
-        LevelRenderEvents.BEFORE_GIZMOS.register((LevelRenderContext context) -> {
+        LevelRenderEvents.BEFORE_GIZMOS.register((LevelSubmitContext context) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
 
@@ -1057,7 +1104,7 @@ public class TuanzisModClient implements ClientModInitializer {
         });
 
         // 注册画布独立空间边界可视化线框渲染（X蓝 / Y黄 / Z红三色原点坐标轴 + 其余青色边框）
-        LevelRenderEvents.BEFORE_GIZMOS.register((LevelRenderContext context) -> {
+        LevelRenderEvents.BEFORE_GIZMOS.register((LevelSubmitContext context) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
             if (!me.tuanzi.init.ModDimensions.isCanvasSpaceLevel(mc.level)) return;
@@ -1128,21 +1175,21 @@ public class TuanzisModClient implements ClientModInitializer {
 
                     if (mouseX >= xo && mouseX < xo + 22 && mouseY >= yo && mouseY < yo + 22) {
                         ClientPlayNetworking.send(new me.tuanzi.network.CorridorBeaconUsePacket(me.tuanzi.world.scavenger.CorridorAccessoryContainer.SLOT_HALL));
-                        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                         return false;
                     }
 
                     int yo1 = yo + 26;
                     if (mouseX >= xo && mouseX < xo + 22 && mouseY >= yo1 && mouseY < yo1 + 22) {
                         ClientPlayNetworking.send(new me.tuanzi.network.CorridorBeaconUsePacket(me.tuanzi.world.scavenger.CorridorAccessoryContainer.SLOT_ROOM));
-                        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                         return false;
                     }
 
                     int yo2 = yo + 52;
                     if (mouseX >= xo && mouseX < xo + 22 && mouseY >= yo2 && mouseY < yo2 + 22) {
                         ClientPlayNetworking.send(new me.tuanzi.network.CorridorBeaconUsePacket(me.tuanzi.world.scavenger.CorridorAccessoryContainer.SLOT_MARKET));
-                        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                         return false;
                     }
                     return true;

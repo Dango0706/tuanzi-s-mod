@@ -39,8 +39,10 @@ public abstract class CasinoBetScreen<T extends AbstractContainerMenu> extends A
       return this.imageHeight;
    }
 
-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-      super.extractBackground(graphics, mouseX, mouseY, delta);
+   public void extractBackground(GuiGraphicsExtractor graphics) {
+      super.extractBackground(graphics);
+      int mouseX = graphics.mouseX();
+      int mouseY = graphics.mouseY();
       if (this.showsBetList()) {
          this.betList.layout(this.font, this.width, this.height, this.leftPos, this.topPos, this.betListHeight());
          this.betList.extract(graphics, this.font, mouseX, mouseY);
@@ -55,8 +57,8 @@ public abstract class CasinoBetScreen<T extends AbstractContainerMenu> extends A
       return this.showsBetList() && this.betList.mouseScrolled(mouseX, mouseY, scrollY) ? true : super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
    }
 
-   protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-      return (!this.showsBetList() || !this.betList.contains(mouseX, mouseY)) && super.hasClickedOutside(mouseX, mouseY, left, top);
+   protected boolean hasClickedOutside(double mouseX, double mouseY) {
+      return (!this.showsBetList() || !this.betList.contains(mouseX, mouseY)) && super.hasClickedOutside(mouseX, mouseY);
    }
 
    protected void header(GuiGraphicsExtractor graphics, String topKey, String bottomKey) {

@@ -1,17 +1,19 @@
 package me.tuanzi.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import fr.minevegas.casino.CasinoMachine;
 import me.tuanzi.casino.stats.CasinoStatsData;
 import me.tuanzi.casino.stats.CasinoStatsManager;
 import me.tuanzi.util.ModLog;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -33,7 +35,8 @@ public final class CasinoStatsCommand {
     private static final List<String> MACHINE_OPTIONS = buildMachineOptions();
 
     private static final SuggestionProvider<CommandSourceStack> MACHINE_SUGGESTIONS =
-            (context, builder) -> SharedSuggestionProvider.suggest(MACHINE_OPTIONS, builder);
+            ((ServerOnlyCustomSuggestion) (server, context, builder) -> SuggestionContext.suggest(MACHINE_OPTIONS, builder))
+                    .toBrigadier();
 
     private CasinoStatsCommand() {
     }
@@ -50,36 +53,36 @@ public final class CasinoStatsCommand {
                 .then(Commands.literal("stats")
                         .executes(ctx -> queryStats(ctx, null, "all"))
                         .then(Commands.literal("player")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .executes(ctx -> queryStats(ctx, EntityArgument.getPlayer(ctx, "target"), "all"))
-                                        .then(Commands.argument("machine", StringArgumentType.word())
+                                        .then(Commands.argument("machine", StringArgument.word())
                                                 .suggests(MACHINE_SUGGESTIONS)
                                                 .executes(ctx -> queryStats(
                                                         ctx,
                                                         EntityArgument.getPlayer(ctx, "target"),
-                                                        StringArgumentType.getString(ctx, "machine")
+                                                        StringArgument.getString(ctx, "machine")
                                                 ))
                                         )
                                 )
                         )
                         .then(Commands.literal("reset")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .executes(ctx -> resetStats(ctx, EntityArgument.getPlayer(ctx, "target"), "all"))
-                                        .then(Commands.argument("machine", StringArgumentType.word())
+                                        .then(Commands.argument("machine", StringArgument.word())
                                                 .suggests(MACHINE_SUGGESTIONS)
                                                 .executes(ctx -> resetStats(
                                                         ctx,
                                                         EntityArgument.getPlayer(ctx, "target"),
-                                                        StringArgumentType.getString(ctx, "machine")
+                                                        StringArgument.getString(ctx, "machine")
                                                 ))
                                         )
                                 )
                         )
-                        .then(Commands.argument("machine", StringArgumentType.word())
+                        .then(Commands.argument("machine", StringArgument.word())
                                 .suggests(MACHINE_SUGGESTIONS)
-                                .executes(ctx -> queryStats(ctx, null, StringArgumentType.getString(ctx, "machine")))
+                                .executes(ctx -> queryStats(ctx, null, StringArgument.getString(ctx, "machine")))
                         )
                 )
         );

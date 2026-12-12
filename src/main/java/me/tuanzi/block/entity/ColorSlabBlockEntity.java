@@ -2,7 +2,7 @@ package me.tuanzi.block.entity;
 
 import me.tuanzi.init.ModBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -33,7 +33,8 @@ public class ColorSlabBlockEntity extends BlockEntity {
         if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         } else {
-            me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
+            // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+            // me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
         }
     }
 
@@ -48,7 +49,8 @@ public class ColorSlabBlockEntity extends BlockEntity {
         if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         } else {
-            me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
+            // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+            // me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
         }
     }
 
@@ -81,7 +83,8 @@ public class ColorSlabBlockEntity extends BlockEntity {
         this.topSet = input.getBooleanOr("TopSet", false);
         if ((this.bottomColor != oldBottom || this.topColor != oldTop) && this.level != null && this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
-            me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
+            // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+            // me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
         }
     }
 
@@ -100,7 +103,7 @@ public class ColorSlabBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("BottomColor", this.bottomColor);
         tag.putInt("TopColor", this.topColor);

@@ -77,13 +77,15 @@ public class CorridorTacticalLoadoutScreen extends AbstractContainerScreen<Corri
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         // 禁用原版默认 title 与 inventoryLabel 绘制，完全由自定义 extractBackground 接管，防止重影与错位
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
 
         int x = this.leftPos;
         int y = this.topPos;

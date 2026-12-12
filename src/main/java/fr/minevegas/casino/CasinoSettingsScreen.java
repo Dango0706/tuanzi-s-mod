@@ -293,7 +293,7 @@ public final class CasinoSettingsScreen extends Screen {
    }
 
    private void sound(boolean on) {
-      this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI((Holder)SoundEvents.UI_BUTTON_CLICK, on ? 1.25F : 0.8F));
+      this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI((Holder)SoundEvents.UI_BUTTON_CLICK, on ? 1.25F : 0.8F, 0.25F));
    }
 
    private static Component dimensionName(String dimension) {
@@ -711,7 +711,7 @@ public final class CasinoSettingsScreen extends Screen {
       this.shown.clear();
       this.shown.addAll(bets);
       this.shown.addAll(others);
-      this.scroll = Mth.clamp(this.scroll, 0, this.maxScroll());
+      this.scroll = Math.clamp(this.scroll, 0, this.maxScroll());
       this.recount();
    }
 
@@ -739,7 +739,7 @@ public final class CasinoSettingsScreen extends Screen {
    }
 
    private void scrollTo(double y) {
-      this.scroll = Mth.clamp(Math.round((float)(y - (double)102.0F - (double)7.0F) / 93.0F * (float)this.maxScroll()), 0, this.maxScroll());
+      this.scroll = Math.clamp(Math.round((float)(y - (double)102.0F - (double)7.0F) / 93.0F * (float)this.maxScroll()), 0, this.maxScroll());
    }
 
    private void clickEntry(Entry entry, boolean shift) {
@@ -780,7 +780,7 @@ public final class CasinoSettingsScreen extends Screen {
          }
       }
 
-      this.listScroll = Mth.clamp(this.listScroll, 0, this.maxListScroll());
+      this.listScroll = Math.clamp(this.listScroll, 0, this.maxListScroll());
    }
 
    private int maxListScroll() {
@@ -816,7 +816,7 @@ public final class CasinoSettingsScreen extends Screen {
    }
 
    private void scrollListTo(double y) {
-      this.listScroll = Mth.clamp(Math.round((float)(y - (double)83.0F - (double)7.0F) / 129.0F * (float)this.maxListScroll()), 0, this.maxListScroll());
+      this.listScroll = Math.clamp(Math.round((float)(y - (double)83.0F - (double)7.0F) / 129.0F * (float)this.maxListScroll()), 0, this.maxListScroll());
    }
 
    private void selectWorld() {
@@ -884,7 +884,7 @@ public final class CasinoSettingsScreen extends Screen {
          }
       }
 
-      this.ruleScroll = Mth.clamp(this.ruleScroll, 0, this.maxRuleScroll());
+      this.ruleScroll = Math.clamp(this.ruleScroll, 0, this.maxRuleScroll());
    }
 
    private String lowerName(String id) {
@@ -896,7 +896,7 @@ public final class CasinoSettingsScreen extends Screen {
    }
 
    private void scrollRulesTo(double y) {
-      this.ruleScroll = Mth.clamp(Math.round((float)(y - (double)102.0F - (double)7.0F) / 93.0F * (float)this.maxRuleScroll()), 0, this.maxRuleScroll());
+      this.ruleScroll = Math.clamp(Math.round((float)(y - (double)102.0F - (double)7.0F) / 93.0F * (float)this.maxRuleScroll()), 0, this.maxRuleScroll());
    }
 
    private PayoutRow selected() {
@@ -1291,20 +1291,22 @@ public final class CasinoSettingsScreen extends Screen {
       double y = this.my(mouseY);
       int step = (int)(-Math.signum(scrollY));
       if (scrollY != (double)0.0F && x < (double)136.0F) {
-         this.listScroll = Mth.clamp(this.listScroll + step, 0, this.maxListScroll());
+         this.listScroll = Math.clamp(this.listScroll + step, 0, this.maxListScroll());
          return true;
       } else if (scrollY != (double)0.0F && this.catalogueVisible()) {
-         this.scroll = Mth.clamp(this.scroll + step, 0, this.maxScroll());
+         this.scroll = Math.clamp(this.scroll + step, 0, this.maxScroll());
          return true;
       } else if (scrollY != (double)0.0F && this.rulesVisible()) {
-         this.ruleScroll = Mth.clamp(this.ruleScroll + step, 0, this.maxRuleScroll());
+         this.ruleScroll = Math.clamp(this.ruleScroll + step, 0, this.maxRuleScroll());
          return true;
       } else {
          return super.mouseScrolled(x, y, scrollX, scrollY);
       }
    }
 
-   public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+   public void extractRenderState(GuiGraphicsExtractor g) {
+      int mouseX = g.mouseX();
+      int mouseY = g.mouseY();
       this.hoveredHelp = null;
       int x = (int)this.mx((double)mouseX);
       int y = (int)this.my((double)mouseY);
@@ -1342,7 +1344,7 @@ public final class CasinoSettingsScreen extends Screen {
          this.drawName(g);
       }
 
-      super.extractRenderState(g, x, y, partialTick);
+      super.extractRenderState(g);
       if (this.tab == 1 && this.editing && !this.picking) {
          g.item(stack(this.result), 145, 113);
       }
@@ -1928,7 +1930,7 @@ public final class CasinoSettingsScreen extends Screen {
          return this.visible && this.active;
       }
 
-      protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+      protected void extractContents(GuiGraphicsExtractor g) {
          this.setMessage((Component)this.label.get());
          int x = this.getX();
          int y = this.getY();
@@ -1936,7 +1938,7 @@ public final class CasinoSettingsScreen extends Screen {
          int h = this.getHeight();
          boolean enabled = this.isActive();
          boolean on = enabled && this.chosen.getAsBoolean();
-         int color = CasinoSettingsScreen.drawButton(g, x, y, w, h, enabled, on, enabled && this.isHoveredOrFocused());
+         int color = CasinoSettingsScreen.drawButton(g, x, y, w, h, enabled, on, enabled && this.isHighlighted());
          if (!this.option) {
             this.face(g, x, y, w, h, color);
          } else {
@@ -1998,7 +2000,7 @@ public final class CasinoSettingsScreen extends Screen {
       }
 
       int shown() {
-         return this.live() ? this.moved : Mth.clamp(this.value.getAsInt(), this.min, this.max);
+         return this.live() ? this.moved : Math.clamp(this.value.getAsInt(), this.min, this.max);
       }
 
       void tick() {
@@ -2017,7 +2019,7 @@ public final class CasinoSettingsScreen extends Screen {
 
       private int at(double mouseX) {
          float share = (float)((mouseX - (double)this.getX() - (double)3.0F) / (double)(this.getWidth() - 6));
-         return Mth.clamp(this.min + Math.round(share * (float)(this.max - this.min)), this.min, this.max);
+         return Math.clamp(this.min + Math.round(share * (float)(this.max - this.min)), this.min, this.max);
       }
 
       private int knob(int v) {
@@ -2046,7 +2048,7 @@ public final class CasinoSettingsScreen extends Screen {
 
       public boolean keyPressed(KeyEvent event) {
          if (this.active && (event.isLeft() || event.isRight())) {
-            this.moved = Mth.clamp(this.shown() + (event.isLeft() ? -1 : 1) * (event.hasShiftDown() ? 10 : 1), this.min, this.max);
+            this.moved = Math.clamp(this.shown() + (event.isLeft() ? -1 : 1) * (event.hasShiftDown() ? 10 : 1), this.min, this.max);
             this.keyUntil = CasinoSettingsScreen.this.age + 8;
             return true;
          } else {
@@ -2054,14 +2056,14 @@ public final class CasinoSettingsScreen extends Screen {
          }
       }
 
-      protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+      protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
          int x = this.getX();
          int y = this.getY();
          int w = this.getWidth();
          int h = this.getHeight();
          int v = this.shown();
          int k = this.knob(v);
-         boolean hot = this.active && (this.isHoveredOrFocused() || this.held);
+         boolean hot = this.active && (this.isHighlighted() || this.held);
          g.fill(x, y, x + w, y + h, -15517139);
          int origin = this.centred ? this.knob(0) : x + 1;
          g.fill(Math.min(origin, k), y + 1, Math.max(origin, k), y + h - 1, -14520753);
@@ -2101,10 +2103,10 @@ public final class CasinoSettingsScreen extends Screen {
          return this.visible && CasinoSettingsScreen.over(x, y, this.ox, this.oy, this.ow, this.oh);
       }
 
-      public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+      public void extractWidgetRenderState(GuiGraphicsExtractor g) {
          g.fill(this.ox, this.oy, this.ox + this.ow, this.oy + this.oh, -15517139);
          CasinoSettingsScreen.frame(g, this.ox, this.oy, this.ow, this.oh, this.isFocused() ? -2972094 : -10205662);
-         super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+         super.extractWidgetRenderState(g);
       }
    }
 
@@ -2188,7 +2190,7 @@ public final class CasinoSettingsScreen extends Screen {
 
             } else {
                try {
-                  int typed = Mth.clamp(Integer.parseInt(text), this.min, this.max);
+                  int typed = Math.clamp(Integer.parseInt(text), this.min, this.max);
                   if (typed != now) {
                      this.commit.accept(typed);
                   }

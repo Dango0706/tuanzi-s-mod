@@ -47,7 +47,7 @@ public class BaseStashMenu extends AbstractContainerMenu {
         }
 
         // 2. 副手槽位 (索引 40) - 放置在第 2 列 (x=28, y=56)
-        this.addSlot(new Slot(playerInventory, 40, 28, 56));
+        this.addSlot(new Slot(playerInventory, 40, 28, 56, Slot.Section.EQUIPMENT));
 
         // 3. 战术背囊槽位 (索引 5) 与 黑匣安全箱槽位 (索引 6) - 放置在第 2 列 (x=28, y=20 / y=38)
         this.addSlot(new ScavengerEquipmentSlot(this.equipmentContainer, 0, 28, 20, EquipmentGridSpec.SlotType.BACKPACK, this.player));
@@ -57,7 +57,7 @@ public class BaseStashMenu extends AbstractContainerMenu {
         int hotbarY = 196;
         int hotbarX = 10;
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new Slot(playerInventory, i, hotbarX + i * 18, hotbarY));
+            this.addSlot(new Slot(playerInventory, i, hotbarX + i * 18, hotbarY, Slot.Section.HOTBAR));
         }
 
         if (!player.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {

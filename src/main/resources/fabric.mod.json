@@ -63,16 +63,11 @@
     {
       "config": "casinosound.client.mixins.json",
       "environment": "client"
-    },
-    "tuanzis_mod.voxy.mixins.json",
-    {
-      "config": "tuanzis_mod.voxy.client.mixins.json",
-      "environment": "client"
     }
   ],
   "depends": {
-    "fabricloader": ">=0.18.4",
-    "minecraft": "26.3",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
     "java": ">=25",
     "fabric-api": "*"
   },

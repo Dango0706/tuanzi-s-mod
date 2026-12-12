@@ -85,8 +85,9 @@ public class ShurikenEntity extends ThrowableItemProjectile {
         super.onHit(hitResult);
         if (!this.level().isClientSide()) {
             // 播放清脆的金属碰撞音效
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.METAL_HIT, SoundSource.NEUTRAL, 0.6F, 1.2F / (this.random.nextFloat() * 0.2F + 0.9F));
+            SoundEvents.METAL.hitSound().ifPresent(sound ->
+                    this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                            sound.value(), SoundSource.NEUTRAL, 0.6F, 1.2F / (this.random.nextFloat() * 0.2F + 0.9F)));
 
             // 产生十字星碎片粒子
             if (this.level() instanceof ServerLevel serverLevel) {

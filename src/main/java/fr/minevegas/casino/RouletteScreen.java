@@ -2,8 +2,9 @@ package fr.minevegas.casino;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -21,7 +22,7 @@ public final class RouletteScreen extends CasinoBetScreen<RouletteMenu> {
       super(menu, inventory, title);
       this.inventoryLabelX = 31;
       this.inventoryLabelY = 165;
-      menu.followDrag(this.quickCraftSlots);
+      menu.followDrag(() -> this.quickCraftSlots.stream().map(SlotWidget::slot).toList());
    }
 
    protected void init() {
@@ -48,9 +49,9 @@ public final class RouletteScreen extends CasinoBetScreen<RouletteMenu> {
 
    }
 
-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-      super.extractBackground(graphics, mouseX, mouseY, delta);
-      graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 366, 266, 366, 266);
+   public void extractBackground(GuiGraphicsExtractor graphics) {
+      super.extractBackground(graphics);
+      graphics.blit(GuiPipeline.TEXTURED, TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 366, 266, 366, 266);
       int chosen = ((RouletteMenu)this.menu).stakedColor();
 
       for(int color = 0; chosen >= 0 && color < 3; ++color) {
@@ -81,7 +82,7 @@ public final class RouletteScreen extends CasinoBetScreen<RouletteMenu> {
       return -16777216 | out;
    }
 
-   protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+   protected void extractLabels(GuiGraphicsExtractor graphics) {
       CasinoText.fitted(graphics, this.font, Component.translatable("gui.roulettecasino.header_top"), 112, 12, 194, -792641, false, CasinoText.Align.CENTER);
       CasinoText.fitted(graphics, this.font, Component.translatable("gui.roulettecasino.slot.payouts"), 299, 14, 104, -792641, false, CasinoText.Align.CENTER);
       int chosen = ((RouletteMenu)this.menu).stakedColor();
@@ -113,8 +114,8 @@ public final class RouletteScreen extends CasinoBetScreen<RouletteMenu> {
          super(x, y, 72, 18, Component.translatable("gui.roulettecasino.play"), action, DEFAULT_NARRATION);
       }
 
-      protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-         DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHoveredOrFocused());
+      protected void extractContents(GuiGraphicsExtractor g) {
+         DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHighlighted());
          CasinoText.fitted(g, Minecraft.getInstance().font, this.getMessage(), this.getX() + this.getWidth() / 2, this.getY() + 5, this.getWidth() - 8, this.active ? -792641 : -8153987, true, CasinoText.Align.CENTER);
       }
    }

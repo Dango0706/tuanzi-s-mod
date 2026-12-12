@@ -2,7 +2,7 @@ package me.tuanzi.block.entity;
 
 import me.tuanzi.init.ModBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -30,7 +30,8 @@ public class ColorBlockBlockEntity extends BlockEntity {
         if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         } else {
-            me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
+            // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+            // me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
         }
     }
 
@@ -49,7 +50,8 @@ public class ColorBlockBlockEntity extends BlockEntity {
         me.tuanzi.util.ModLog.debug("[ColorBlockEntity] loadAdditional, loaded color: " + String.format("#%06X", this.color));
         if (this.color != oldColor && this.level != null && this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
-            me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
+            // 暂时注释：等待 Voxy 更新至 Minecraft 26.4
+            // me.tuanzi.integration.voxy.VoxyColorSupport.notifyClientColorChanged(this.level, this.worldPosition);
         }
     }
 
@@ -65,7 +67,7 @@ public class ColorBlockBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Color", this.color);
         return tag;

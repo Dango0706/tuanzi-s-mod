@@ -185,13 +185,13 @@ public class DecoyEntity extends Avatar {
             float targetHeadYaw = this.getYRot() + this.relativeTargetHeadYaw;
             float yawDiff = net.minecraft.util.Mth.wrapDegrees(targetHeadYaw - currentHeadYaw);
             float maxYawSpeed = this.currentAction == DecoyAction.RUN ? 6.0F : 4.0F;
-            float newHeadYaw = currentHeadYaw + net.minecraft.util.Mth.clamp(yawDiff, -maxYawSpeed, maxYawSpeed);
+            float newHeadYaw = currentHeadYaw + Math.clamp(yawDiff, -maxYawSpeed, maxYawSpeed);
             this.setYHeadRot(newHeadYaw);
 
             float currentPitch = this.getXRot();
             float pitchDiff = this.targetHeadPitch - currentPitch;
             float maxPitchSpeed = this.currentAction == DecoyAction.RUN ? 4.0F : 2.5F;
-            float newPitch = currentPitch + net.minecraft.util.Mth.clamp(pitchDiff, -maxPitchSpeed, maxPitchSpeed);
+            float newPitch = currentPitch + Math.clamp(pitchDiff, -maxPitchSpeed, maxPitchSpeed);
             this.setXRot(newPitch);
         }
     }

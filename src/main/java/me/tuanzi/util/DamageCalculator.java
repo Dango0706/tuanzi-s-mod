@@ -492,8 +492,9 @@ public class DamageCalculator {
                             attackerMultiplier += nextCharge * 0.02f;
 
                             if (!attacker.level().isClientSide()) {
-                                attacker.level().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
-                                        net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.5f);
+                                net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK.hitSound().ifPresent(sound ->
+                                        attacker.level().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
+                                                sound.value(), net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.5f));
                             }
                             me.tuanzi.util.ModLog.debug(attacker, target, "【潮汐节拍】合拍击中！充能等级：" + nextCharge);
                         }

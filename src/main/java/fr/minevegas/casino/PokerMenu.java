@@ -67,7 +67,7 @@ public final class PokerMenu extends AbstractContainerMenu {
       this.data = data;
 
       for(int i = 0; i < 3; ++i) {
-         this.addSlot(new Slot(bets, i, BET_X[i], BET_Y[i]) {
+         this.addSlot(new Slot(bets, i, BET_X[i], BET_Y[i], Slot.Section.INPUT) {
             {
                Objects.requireNonNull(PokerMenu.this);
             }
@@ -301,7 +301,7 @@ public final class PokerMenu extends AbstractContainerMenu {
    private final class HideableSlot extends Slot {
       HideableSlot(Inventory inventory, int index, int x, int y) {
          Objects.requireNonNull(PokerMenu.this);
-         super(inventory, index, x, y);
+         super(inventory, index, x, y, index < 9 ? Slot.Section.HOTBAR : Slot.Section.INVENTORY);
       }
 
       public boolean isActive() {

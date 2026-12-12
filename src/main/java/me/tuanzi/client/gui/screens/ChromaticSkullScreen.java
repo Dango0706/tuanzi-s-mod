@@ -142,7 +142,9 @@ public class ChromaticSkullScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float delta) {
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        final int mouseX = graphics.mouseX();
+        final int mouseY = graphics.mouseY();
         int centerX = this.width / 2;
         int centerY = this.height / 2;
 
@@ -223,7 +225,7 @@ public class ChromaticSkullScreen extends Screen {
             graphics.text(this.font, unconfirmed, boxX + (boxSize - textWidth) / 2, boxY + (boxSize - 8) / 2, 0xFF666677, false);
         }
 
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.extractRenderState(graphics);
     }
 
     @Override

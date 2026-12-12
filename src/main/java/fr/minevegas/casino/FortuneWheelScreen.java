@@ -2,8 +2,8 @@ package fr.minevegas.casino;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
@@ -58,14 +58,14 @@ public final class FortuneWheelScreen extends CasinoBetScreen<FortuneWheelMenu> 
 
    }
 
-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-      super.extractBackground(graphics, mouseX, mouseY, delta);
-      graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 366, 266, 366, 266);
+   public void extractBackground(GuiGraphicsExtractor graphics) {
+      super.extractBackground(graphics);
+      graphics.blit(GuiPipeline.TEXTURED, TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, 366, 266, 366, 266);
       int segment = ((FortuneWheelMenu)this.menu).segment();
-      graphics.blit(RenderPipelines.GUI_TEXTURED, REELS, this.leftPos + 84, this.topPos + 28, (float)(segment % 4 * 56), (float)(segment / 4 * 64), 56, 64, 224, 256);
+      graphics.blit(GuiPipeline.TEXTURED, REELS, this.leftPos + 84, this.topPos + 28, (float)(segment % 4 * 56), (float)(segment / 4 * 64), 56, 64, 224, 256);
    }
 
-   protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+   protected void extractLabels(GuiGraphicsExtractor graphics) {
       CasinoText.fitted(graphics, this.font, Component.translatable("block.roulettecasino.fortune_wheel"), 112, 12, 194, -792641, false, CasinoText.Align.CENTER);
       CasinoText.fitted(graphics, this.font, Component.translatable("gui.roulettecasino.slot.payouts"), 299, 14, 104, -792641, false, CasinoText.Align.CENTER);
       CasinoText.fitted(graphics, this.font, Component.translatable("gui.roulettecasino.wheel.bet"), 112, 94, 180, -792641, false, CasinoText.Align.CENTER);
@@ -83,8 +83,8 @@ public final class FortuneWheelScreen extends CasinoBetScreen<FortuneWheelMenu> 
          super(x, y, 72, 18, Component.translatable("gui.roulettecasino.wheel.play"), action, DEFAULT_NARRATION);
       }
 
-      protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-         DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHoveredOrFocused());
+      protected void extractContents(GuiGraphicsExtractor g) {
+         DerbyUiArt.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active, this.isHighlighted());
          CasinoText.fitted(g, Minecraft.getInstance().font, this.getMessage(), this.getX() + this.getWidth() / 2, this.getY() + 5, this.getWidth() - 8, this.active ? -792641 : -8153987, true, CasinoText.Align.CENTER);
       }
    }

@@ -161,12 +161,12 @@ public final class ScavengerClientState {
             if (activePulseThreshold > 0) {
                 // 稀有度脉冲高潮音效
                 mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.4f, 0.6f
+                        net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME), 1.4f, 0.6f
                 ));
             } else if (activeSearchProgressTicks > 0 && activeSearchProgressTicks % 4 == 0) {
                 // 逐刻雷达搜寻扫描滴答音效
                 mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.8f, 0.2f
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.8f, 0.2f
                 ));
             }
         }
@@ -200,13 +200,13 @@ public final class ScavengerClientState {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (mc != null && mc.getSoundManager() != null) {
             mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                    net.minecraft.sounds.SoundEvents.ITEM_PICKUP, 1.2f, 0.8f
+                    net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.ITEM_PICKUP), 1.2f, 0.8f
             ));
             if (!pkt.stack().isEmpty()) {
                 ScavengerItemMeta meta = me.tuanzi.world.scavenger.loot.data.ScavengerDataRegistry.resolveItemMeta(pkt.stack());
                 if (meta.rarity().ordinal() >= ScavengerRarity.EPIC.ordinal()) {
                     mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                            net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.6f, 0.5f
+                            net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP), 1.6f, 0.5f
                     ));
                 }
             }

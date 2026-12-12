@@ -6,7 +6,6 @@ import me.tuanzi.network.CasinoStatsRequestC2SPacket;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.components.tabs.LoadingTab;
 import net.minecraft.client.gui.components.tabs.MenuTabBar;
-import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.achievement.StatsScreen;
@@ -20,8 +19,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import java.util.Arrays;
 
 /**
  * 向原版「统计信息」界面追加第 4 个「赌场」标签页。
@@ -46,17 +43,15 @@ public abstract class StatsScreenMixin extends Screen implements CasinoStatsRefr
             method = "init",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;addTabs([Lnet/minecraft/client/gui/components/tabs/Tab;)Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;"
+                    target = "Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;build()Lnet/minecraft/client/gui/components/tabs/MenuTabBar;"
             )
     )
-    private MenuTabBar.Builder tuanzis_mod$appendLoadingCasinoTab(MenuTabBar.Builder builder, Tab... tabs) {
-        Tab[] extended = Arrays.copyOf(tabs, tabs.length + 1);
-        extended[tabs.length] = new LoadingTab(
-                this.getFont(),
+    private MenuTabBar tuanzis_mod$appendLoadingCasinoTab(MenuTabBar.Builder builder) {
+        builder.addTab(
                 Component.translatable("stat.tuanzis_mod.casinoButton"),
-                Component.translatable("multiplayer.downloadingStats")
+                new LoadingTab(this.getFont(), Component.translatable("multiplayer.downloadingStats"))
         );
-        return builder.addTabs(extended);
+        return builder.build();
     }
 
     @Inject(method = "init", at = @At("TAIL"))
@@ -73,10 +68,10 @@ public abstract class StatsScreenMixin extends Screen implements CasinoStatsRefr
             method = "onStatsUpdated",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;addTabs([Lnet/minecraft/client/gui/components/tabs/Tab;)Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;"
+                    target = "Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;build()Lnet/minecraft/client/gui/components/tabs/MenuTabBar;"
             )
     )
-    private MenuTabBar.Builder tuanzis_mod$appendCasinoTab(MenuTabBar.Builder builder, Tab... tabs) {
+    private MenuTabBar tuanzis_mod$appendCasinoTab(MenuTabBar.Builder builder) {
         this.tuanzis_mod$casinoTab = new CasinoStatisticsTab(
                 this.minecraft,
                 this.getFont(),
@@ -84,9 +79,8 @@ public abstract class StatsScreenMixin extends Screen implements CasinoStatsRefr
                 this.layout.getContentHeight(),
                 this.layout.getHeaderHeight()
         );
-        Tab[] extended = Arrays.copyOf(tabs, tabs.length + 1);
-        extended[tabs.length] = this.tuanzis_mod$casinoTab;
-        return builder.addTabs(extended);
+        builder.addTab(Component.translatable("stat.tuanzis_mod.casinoButton"), this.tuanzis_mod$casinoTab);
+        return builder.build();
     }
 
     @Inject(method = "onStatsUpdated", at = @At("TAIL"))

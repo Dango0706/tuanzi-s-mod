@@ -22,22 +22,10 @@ public abstract class InventoryScreenMixin extends AbstractContainerScreen<Inven
         super(menu, playerInventory, title);
     }
 
-    @Inject(method = "init", at = @At("HEAD"), cancellable = true)
-    private void tuanzis_mod$redirectCorridorInventory(CallbackInfo ci) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.level != null
-                && mc.level.dimension() == ModDimensions.SCAVENGER_CORRIDOR_LEVEL
-                && !mc.player.isCreative()) {
-            ci.cancel();
-            mc.gui.setScreen(null);
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
-                    new me.tuanzi.network.scavenger.OpenCorridorLoadoutC2SPacket()
-            );
-        }
-    }
-
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void tuanzis_mod$renderCorridorAccessorySlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void tuanzis_mod$renderCorridorAccessorySlots(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.player.level().dimension() != ModDimensions.SCAVENGER_CORRIDOR_LEVEL) {
             return;

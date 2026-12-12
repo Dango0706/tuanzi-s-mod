@@ -10,7 +10,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -155,13 +155,13 @@ public class TraumaHud {
         int filledHalves = Math.min(HEART_COUNT * 2, Mth.ceil(Math.max(0.0f, clientTrauma)));
         for (int i = 0; i < HEART_COUNT; i++) {
             int xo = barX + i * 8;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER_TEX, xo, barY, 0.0F, 0.0F, 9, 9, 9, 9);
+            graphics.blit(GuiPipeline.TEXTURED, HEART_CONTAINER_TEX, xo, barY, 0.0F, 0.0F, 9, 9, 9, 9);
 
             int halves = i * 2;
             if (halves + 1 < filledHalves) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, HEART_FULL_TEX, xo, barY, 0.0F, 0.0F, 9, 9, 9, 9);
+                graphics.blit(GuiPipeline.TEXTURED, HEART_FULL_TEX, xo, barY, 0.0F, 0.0F, 9, 9, 9, 9);
             } else if (halves + 1 == filledHalves) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, HEART_HALF_TEX, xo, barY, 0.0F, 0.0F, 9, 9, 9, 9);
+                graphics.blit(GuiPipeline.TEXTURED, HEART_HALF_TEX, xo, barY, 0.0F, 0.0F, 9, 9, 9, 9);
             }
         }
 
